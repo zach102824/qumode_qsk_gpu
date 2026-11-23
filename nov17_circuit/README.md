@@ -6,11 +6,19 @@ This is the continuing workspace for the Nov17 hardware implementation of the un
 - [Methods PDF](docs/nov17_methods.pdf): LaTeX/REVTeX 4.2 PRB format with standard transmon Pauli notation; total physical Hamiltonian, active terms for joint SNAP/local GRAPE, explicit K/M ansatz and state evolution, Lindblad noise bullets, and seven primary references.
 - [Noise strengths](noise_strengths.txt): readable parameter values, units, provenance, and omitted channels.
 - [Machine-readable noise configuration](config/noise_model.json): baseline source for the full-system Hamiltonian, collapse operators, and trajectories.
+- [Current X/Z-only mitigation study](results/xz_mitigation/README.md) covers one-copy symmetry checks, physical H folds and Gaussian SNAP calibration with a common resource budget.
+- [Mixed X/Y readout benchmark](results/xy_readout/README.md) covers the optional full spin-flip check, compiled pulses, and the noisy energy forecast.
+- [Six-spin, one-layer susceptibility sweep](results/susceptibility_sweep/README.md) compares exact, ideal ansatz, and noisy pulse-level curves across field strength.
+- [Earlier GPU-1 noise sweep and mitigation pilot](results/noise_sweep/README.md) includes density matrices, readout correction, and equal-budget extrapolation.
 - [Existing hardware comparisons](results/hardware_summary.md): coherent and noisy state fidelities, with pulse durations and uncertainties.
 
 ## Circuit and measurement
 
-Start from cavity vacuum with all three transmons in g. Prepare the encoded |+> states locally, then repeat the all-15 ZZ cost phase and the Hadamard–full local diagonal shell–Hadamard mixer. Preserve the complete Hamming-weight shell, including its induced ZZ and ZZZ contributions. The final Hadamard can be assigned to the measurement boundary: stopping before it yields original-X readout; calibrated basis conversion yields original-Z correlations. Interior Hadamards require coherent gates.
+Start from cavity vacuum, the encoded Z-basis \(|000000\rangle\), with all three transmons in \(g\). The local GRAPE pulse prepares \(|+\rangle^{\otimes6}\) from that specific input. Each layer then applies the joint ZZ phase and the Hadamard–full shell–Hadamard mixer. Keep all shell terms and use a coherent H inside the mixer.
+
+Use the same preparation through the last shell for every shot. A cavity measured directly in Fock number gives original-spin X information. A cavity measured after the final basis-change pulse gives original-spin Z information. The initial plus preparation and interior mixer H can change the state seen by **both** branches. The Z branch also has the extra basis-change pulse. The native X branch can have its own detector assignment errors.
+
+Calibrate both readout settings at the common boundary after the last shell. A readout response can correct the estimates of observables **of the state that reaches that boundary**. To estimate ideal-circuit observables after preparation and mixer noise requires separate circuit error mitigation. The retained readout benchmark starts at that boundary with ideal ansatz inputs and uses an ideal native detector. For an end-to-end benchmark, include the noisy preparation, the actual state of the auxiliaries and leakage at the branch point, and the readout pulse and detector of each branch.
 
 The variational SK Hamiltonian is an objective, not an extra physical drift during microwave pulses. See the PDF for both definitions and their relation.
 

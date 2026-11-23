@@ -33,7 +33,8 @@ def loss_adjoint(E,coeff,anc,N,eta_a,dephase):
         out[...,l:,l:]+=b[...,:N-l,:N-l]*c
     return out.transpose(0,1,3,2,4).reshape(batch,q*N,q*N)
 
-def effects(rec,N=24,T1=NOISE['T1_cavity_A_us'],ancilla_noise=False,subdivide=2):
+def effects(rec,N=24,T1=NOISE['T1_cavity_A_us'],ancilla_noise=False,subdivide=2,
+            ancilla_T1=NOISE['T1_local_A_us'],ancilla_T2=NOISE['T2_local_A_us']):
     anc=True;q=2
     E=np.zeros((9,q*N,q*N),complex)
     for a in range(q):
@@ -50,8 +51,8 @@ def effects(rec,N=24,T1=NOISE['T1_cavity_A_us'],ancilla_noise=False,subdivide=2)
                 k=np.arange(l,N)
                 c=np.sqrt(comb(k,l)[:,None]*comb(k,l)[None,:])*(1-eta)**l*eta**((np.arange(N-l)[:,None]+np.arange(N-l)[None,:])/2)
                 coeff.append((l,c))
-            ea=np.exp(-dt/(2*NOISE['T1_local_A_us'])) if ancilla_noise and anc else 1.
-            dephase=np.exp(-(1/NOISE['T2_local_A_us']-1/(2*NOISE['T1_local_A_us']))*dt/2) if ancilla_noise and anc else 1.
+            ea=np.exp(-dt/(2*ancilla_T1)) if ancilla_noise and anc else 1.
+            dephase=np.exp(-(1/ancilla_T2-1/(2*ancilla_T1))*dt/2) if ancilla_noise and anc else 1.
             cache[dt]=(coeff,ea,dephase)
         coeff,ea,dephase=cache[dt]
         for _ in range(count):

@@ -1,0 +1,173 @@
+NOV23 AND QAOA — MATCHED TRANSFER BENCHMARK
+
+Compare ground-state preparation at L = 1 through 8. Train both models on
+the same 100 N=6 Hamiltonians. Transfer the fitted rules to the same held-out
+instances with no target-instance optimization. Measure fidelity and energy
+on the same prepared state.
+
+1. Circuits
+
+Both start in the uniform |+> state and apply L cost–mixer layers. Use the
+even global spin-flip sector for simulation and the target ground state.
+
+Let s_J = ||J||_F / sqrt(N). Divide the cost generators by s_J.
+
+  QAOA   Cost: ZZ(J), with one independent gamma per layer.
+         Mixer: exp(-i beta_l sum_i X_i).
+
+  NOV23  Cost: ZZ(J) + a2 ZZ(K2) + a3 ZZ(K3_linked) + a4 ZZZZ(star).
+         Use one gamma and one set of a2, a3, a4 across all layers.
+         Mixer: the existing three triplet-shell phases per layer.
+         Use groups (i, i + N/3, i + 2N/3), i = 0,...,N/3-1. For a
+         triplet with k minus-X spins, the three phases multiply
+         k, choose(k,2), and choose(k,3), summed over the triplets.
+
+Use templates(J)[0] from campaigns/nov3_transfer/polynomial_cost.py for K2,
+linked_cubic(J) from fixed_pulse_profile.py for K3_linked, and star(J) from
+field_star.py for the quartet. Keep the linked variant at all depths so each
+row measures the same ansatz family.
+
+2. Training data and transfer rule
+
+Use the exact training seeds and normalized fields in the training section
+of runs/nov3_transfer_production/manifest.json. This is the archived wider
+field set with B/s_J from 0.10 to 1.50. Normalize the N=6 J to s_J = 1
+before applying its listed field. Use the resulting exact ground states
+and minimize 1 minus mean squared overlap across all 100 instances, with
+equal weight for each instance.
+
+For both models compute the same features for every Hamiltonian:
+
+  edge = -lambda_min(J) / s_J
+  ell = log(mean_training_edge / clip(edge, min_training_edge, max_training_edge))
+  delta = (B/s_J) * exp(kappa * ell) - mean_training(B/s_J)
+
+All means and clipping limits are set from the 100 N=6 instances.
+The gamma bases are multiplied by (1 + t_cost * delta). The mixer base
+angles in layer l are multiplied by (1 + t_l * delta). NOV23's three mixer
+angles in the layer share t_l. QAOA uses the same t_cost across its independent
+base gammas. The shape weights a2, a3, a4 are constant across instances.
+Both optimize L+2 transfer coefficients: t_cost, t_1 through t_L, and kappa.
+The normalization is part of the cost operator above. An implementation
+using unnormalized generators instead divides the cost angles by s_J once.
+
+3. Initial parameters
+
+Use 12 cold starts at every depth. Use 4 additional starts at L=2 through 8
+from the winning N=6 fit at L-1 for each model. At L=1, use 16 cold starts.
+Every depth therefore gives each model 16 candidate fits.
+
+  Cold starts:
+    Initialize NumPy default_rng(SeedSequence([23112026, L, start_id])).
+    Draw L independent cost angles g_l, then L independent one-spin
+    mixer angles b_l, all from untruncated Normal(0, 0.40 rad), where
+    0.40 rad is the standard deviation. Each start ID has its own draws.
+    QAOA: initialize all L independent cost angles to their respective
+    draws g_l, and each mixer base beta_l to b_l.
+    NOV23: use g_1 for its one shared cost angle and set a2 = a3 = a4 = 0.
+    Initialize the one-spin mixer bases to b_l. Start the remaining
+    mixer bases and all transfer coefficients at zero, with these two
+    exceptions at L >= 2:
+      IDs 8 and 9: seed every two- and three-spin mixer base from
+                   Normal(0, 0.10 rad standard deviation) for NOV23.
+      IDs 10 and 11: give both circuits the same draws for t_cost,
+                     the L mixer slopes, and kappa from
+                     Normal(0, 0.10 standard deviation).
+    For reproducibility, after drawing g_l and b_l, draw 3 unused
+    standard normals for the cost weights, then an L-by-2 array for
+    mixer noise, then L+2 transfer draws in the order t_cost, t_l,
+    kappa. Scale only the entries used by that start ID.
+
+  Inside the NOV23 simulator convert its first mixer base beta_l to a
+  shell coefficient of -2*beta_l. Apply the same factor in the gradient
+  pullback. BFGS then sees the same one-spin rotation units for both
+  models. The factor makes the NOV23 one-spin mixer equal to the QAOA mixer
+  up to a global phase, since sum_i X_i = N - 2*sum_triplets k. Thus the
+  cold starts share the one-spin mixer angles, while each circuit uses
+  its own cost-angle structure.
+
+  Warm starts (L >= 2):
+    Copy the winning L-1 parameters for layers 1 through L-1, as well as
+    all shared parameters and NOV23 shape weights. Append layer L.
+    The four warm starts (IDs 12 through 15) use the same copied values
+    and four independent draws for the new layer, using the seed formula
+    above. Draw the new one-spin mixer base from a zero-mean Gaussian
+    with standard deviation 0.20 rad, using the same draw in both
+    circuits. Then draw QAOA's new independent cost angle from that
+    same distribution. Initialize both models' new mixer transfer
+    slope t_L at zero. NOV23 starts the new two- and three-spin mixer
+    bases at zero for IDs 12 and 14. For IDs 13 and 15, draw the two
+    bases independently from Normal(0, 0.10 rad standard deviation)
+    immediately after drawing the new one-spin mixer angle.
+    NOV23 applies its existing shared cost pulse in the new layer.
+    BFGS optimizes all parameters, including the ones copied from L-1.
+
+4. Optimization and selection
+
+Run full-batch BFGS with analytic gradients independently from each start.
+Use gtol = 1e-7 and up to 500 BFGS iterations per start.
+Record the best finite point evaluated in each run, including its starting
+point, and retain it if the optimizer hits the iteration cap or a line-search
+failure. Use the same iteration cap and tolerance for both models. Record
+the loss-and-gradient evaluation count, including line-search evaluations.
+This matches layer depth, training instances, and the BFGS start and
+iteration budgets. Parameter counts, realized evaluation counts, and
+native gate costs can differ by circuit. The NOV23-specific perturbations
+were chosen in earlier pilots on some of these same archived cohorts.
+
+The winning schedule at each (model, L) is the point with the highest
+mean N=6 training fidelity across the 16 runs. If scores differ by at
+most 1e-10, choose the lower start ID. Use only the winner to initialize
+the next depth's warm starts. No pilot screening, reverse-depth warm start,
+or selection by held-out fidelity. Save every start's initial parameters,
+selected parameters, final status, training fidelity, and evaluation count.
+
+5. Freeze and test
+
+Keep the seeds archived in runs/nov3_field_star/learned_cost_N{N}.npz.
+At N=21 and N=24, fill to 100 by drawing without replacement from the
+remaining valid production test cases. Use the sorted candidate seed list
+and NumPy default_rng(48102 + N). The candidate pool comes from the A, B,
+and top-up cohorts with verified references. Freeze the resulting seed
+lists before training or scoring.
+
+  N       6      9     12     15     18    21    24
+  Cases   1000   1000  1000  1000  100   100   100
+
+Check the N=6 test seeds are disjoint from training. Write the training
+winners and the exact paired seed lists before the test run. For each case
+read J and the supplied B, compute the features above, and run each frozen
+winner once. Use the archived ground state and E0 only when scoring.
+
+Report mean fidelity (%), mean energy error per spin (E - E0)/N, and paired
+95% bootstrap intervals for the NOV23 minus QAOA differences, with 10,000
+resamples of the paired instances. Preserve per-instance results and report
+the number of instances at each N. Label energy as measured on
+fidelity-trained circuits.
+
+6. Checks before the test sweep
+
+Check the paired cold-start draws and mixer conversion. For a parity
+check only, use a zero-extra NOV23 start and set all QAOA cost angles
+to NOV23's shared cost angle. Check that these two test schedules
+prepare the same state up to a global phase.
+Check analytic gradients against finite differences and compare both even-
+sector simulators to the full-state CPU reference at N=6. Confirm both
+models use the same J, B, E0, and target state for each paired case and that
+each state has unit norm. Check depth, seed, and circuit labels in the saved
+scores before aggregating.
+
+7. Run and output files
+
+From the repository root, use the project Python:
+
+  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python nov23/compare_transfer.py train
+  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python nov23/compare_transfer.py score
+
+The second command uses two GPU workers. Both stages write under
+nov23/comparison. The manifest records paired seeds, training configuration
+and archive paths. Each depth has its own training log. Per-instance
+scores and the paired summary are saved as CSV.
+
+The later target-instance benchmark should have its own procedure and
+outputs under nov23. This document specifies the transfer benchmark.

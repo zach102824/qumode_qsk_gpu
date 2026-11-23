@@ -465,12 +465,28 @@ and nine are cross-cavity. The retained implementation compiles their
 be factored into local and joint SNAPs, but that is not the stored
 all-15 pulse schedule.
 
-Omitting the last $W$ changes the output coordinates to the original-$X$
-frame. Native Fock readout then supplies original-$X$ observables, whereas
-a final calibrated measurement basis change supplies original-$Z$
-correlations. This is the same logical state with consistently transformed
-observables. A phase-free readout transformation is suitable at the final
-measurement boundary, but an interior $W$ requires coherent control.
+Every shot starts in the encoded $Z$-basis vacuum. The initial pulse
+prepares the plus state from that input. The initial pulse and the
+interior coherent $W$ gates are shared by both measurement branches
+and their errors change the state at the end of the last shell.
+Use this point as the readout calibration boundary. In the resulting
+output frame, native Fock detection supplies original-$X$ information.
+For original-$Z$ information, apply the final measurement basis change
+before Fock detection. A diagonal output phase on that final pulse
+preserves number probabilities.
+
+Both readout responses should be characterized. The native response
+can include detector assignment errors, and the rotated response also
+includes the final basis-change pulse. For readout setting $s$ and
+outcome $o$, an effective measurement operator $E_{s,o}$ gives
+$p(o|s)=\tr(E_{s,o}\rho_{\rm out})$ for the state at the boundary.
+The calibrated weights approximately reconstruct target operators from
+these responses. A model acting only on the cavities assumes a specified
+auxiliary state at the boundary. Residual auxiliary correlations and
+population outside the encoded space can require a larger response model.
+The saved readout benchmark uses ideal incoming ansatz states and an ideal
+native detector. Its correction targets readout errors. Shared preparation
+and mixer errors enter through $\rho_{\rm out}$.
 
 \subsection{Numerical realization and scope of existing simulations}
 

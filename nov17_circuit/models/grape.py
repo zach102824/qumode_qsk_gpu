@@ -23,25 +23,55 @@ def controls(N):
  Hc=np.array([np.kron(np.eye(2),a+a.T),np.kron(np.eye(2),1j*(a.T-a)),np.kron(sx,I),np.kron(sy,I)])
  return H0,Hc
 
-def grape_eval(x,T,steps,N,gradient=True,measurement=False):
- H0,Hc=controls(N);dt=T/steps;v=np.eye(2*N,dtype=complex)[:,:D];target=np.zeros_like(v);target[:D]=W
+def grape_eval(x,T,steps,N,gradient=True,measurement=False,excited_penalty=0.,detuning_over_chi=0.,echo_after=(),target_basis=None,parity_measurement=False):
+ basis=W if target_basis is None else np.asarray(target_basis)
+ if basis.shape!=(D,D):raise ValueError("Expected an 8-by-8 target basis")
+ H0,Hc=controls(N);dt=T/steps;v=np.eye(2*N,dtype=complex)[:,:D];target=np.zeros_like(v);target[:D]=basis
+ H0 += detuning_over_chi*np.diag(np.r_[np.zeros(N),np.ones(N)])
+ # Echo indices count completed drive bins. The ideal transmon X swaps g/e.
+ echo_bins=set(echo_after)
  vs=[];ops=[];ds=[]
- for row in x.reshape(steps,4):
+ for k,row in enumerate(x.reshape(steps,4),start=1):
   lam,V=eigh(H0+np.einsum('a,aij->ij',row,Hc));p=np.exp(-1j*dt*lam);u=(V*p)@V.conj().T
   if gradient:
    F=-1j*dt*np.exp(-1j*dt*(lam[:,None]+lam[None,:])/2)*np.sinc(dt*(lam[:,None]-lam[None,:])/(2*np.pi))
-   deriv=np.array([V@(F*(V.conj().T@c@V))@V.conj().T for c in Hc]);ds.append(deriv);vs.append(v)
+   deriv=np.array([V@(F*(V.conj().T@c@V))@V.conj().T for c in Hc])
+   if k in echo_bins:
+    deriv=np.roll(deriv,N,axis=1)
+   ds.append(deriv);vs.append(v)
+  if k in echo_bins:
+   u=np.roll(u,N,axis=0)
   ops.append(u);v=u@v
  z=np.vdot(target,v)
  if not gradient:return v
  score=abs(z)**2/D**2;denom=D**2
  if measurement:
-  zr=np.sum(W.conj()*v[:D],axis=1);score=float(np.sum(abs(zr)**2)/D);target[:D]=W*zr[:,None];z=1.;denom=D
- adj=target.copy();g=np.zeros((steps,4))
+  zr=np.sum(basis.conj()*v[:D],axis=1);score=float(np.sum(abs(zr)**2)/D);target[:D]=basis*zr[:,None];z=1.;denom=D
+ if parity_measurement:
+  parity=np.array([i.bit_count()%2 for i in range(D)])
+  parity_match=parity[:,None]==parity[None,:]
+  target=np.zeros_like(v)
+  denom=D
+  z=1.
+  score=0.
+  for start in (0,N):
+   transformed=v[start:start+D]@basis.conj().T
+   correct=np.where(parity_match,transformed,0)
+   score+=np.vdot(correct,correct).real/denom
+   target[start:start+D]=correct@basis
+ adj=z*target
+ g=np.zeros((steps,4))
+ exposure=0.
+ weight=excited_penalty*denom/(D*steps)
  for j in reversed(range(steps)):
-  for c in range(4):g[j,c]=-2*np.real(z.conjugate()*np.vdot(adj,ds[j][c]@vs[j]))/denom
+  if weight:
+   excited=(ops[j]@vs[j])[N:]
+   exposure+=weight*np.vdot(excited,excited).real
+   adj[N:]-=weight*excited
+  for c in range(4):
+   g[j,c]=-2*np.real(np.vdot(adj,ds[j][c]@vs[j]))/denom
   adj=ops[j].conj().T@adj
- return 1-score,g.ravel()
+ return 1-score+exposure/denom,g.ravel()
 
 def check(fun,x):
  e,g=fun(x)

@@ -13,9 +13,13 @@ def local_controls(rec):
     rows[:,:2]=x[:,:2];rows[:,2:4]=x[:,:2];rows[:,4:6]=x[:,2:];rows[:,6:8]=x[:,2:]
     return rows,np.full(len(x),rec['duration_us']/len(x))
 
-def schedule(L,initial_general_H=False,bus_duration=10.,local_time=48.):
+def schedule(L,initial_general_H=False,bus_duration=10.,local_time=48.,local_record=None,h_repetitions=1):
+    if h_repetitions not in (1,3,5):
+        raise ValueError("Use 1, 3, or 5 copies of the coherent H block")
     all_local=json.loads((P/'pulses/coherent_h_search.json').read_text())['records']
-    local=max((r for r in all_local if r['value']==local_time),key=lambda r:r['metrics']['average_gate_fidelity'])
+    local=local_record if local_record is not None else max(
+        (r for r in all_local if r['value']==local_time),
+        key=lambda r:r['metrics']['average_gate_fidelity'])
     prep=json.loads((P/'pulses/selected_initial_prep.json').read_text())
     initial=local if initial_general_H else prep
     rows,durations=local_controls(initial);stages=[dict(kind='general_H_initial' if initial_general_H else 'state_preparation',duration_us=float(durations.sum()))]
@@ -27,7 +31,7 @@ def schedule(L,initial_general_H=False,bus_duration=10.,local_time=48.):
         bx=np.array(bus['parameters']).reshape(-1,2);br=np.zeros((len(bx),10));br[:,8:]=bx
         chunks.append(br);times.append(np.full(len(bx),bus_duration/len(bx)))
         stages.append(dict(kind='all_15_ZZ_bus_phase',layer=layer,duration_us=bus_duration))
-        hr,ht=local_controls(local);chunks.append(hr);times.append(ht)
+        hr,ht=local_controls(local);hr=np.tile(hr,(h_repetitions,1));ht=np.tile(ht,h_repetitions);chunks.append(hr);times.append(ht)
         stages.append(dict(kind='coherent_H',layer=layer,duration_us=float(ht.sum())))
         # Prefer a robust high coherent score; noise-optimal local phases were not searched.
         shell=max((r for r in shells if r['L']==L and r['layer']==layer),key=lambda r:r['metrics']['average_gate_fidelity'])

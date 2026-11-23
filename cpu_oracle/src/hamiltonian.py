@@ -211,6 +211,17 @@ class Model:
 
 def nov3_energy_grad(m, x, L):
     """Reverse-mode analytic gradient of E = <psi|H|psi> for Nov3."""
+    return _nov3_grad(m, x, L, infidelity=False)
+
+
+def nov3_infidelity_grad(m, x, L):
+    """Return 1 - ground-state fidelity, its gradient, and the prepared state."""
+    if m.gs is None:
+        raise ValueError("Load the ground state before evaluating infidelity")
+    return _nov3_grad(m, x, L, infidelity=True)
+
+
+def _nov3_grad(m, x, L, infidelity):
     x = np.asarray(x, float)
     n = m.n
     L = int(L)
@@ -233,9 +244,13 @@ def nov3_energy_grad(m, x, L):
     nrm = float(np.vdot(v, v).real)
     if abs(nrm - 1.0) >= 1e-12:
         raise AssertionError(f"state norm {nrm}")
-    E, Hv = energy_c(v, D0, m.b, n)
-    E = float(E)
-    lam = Hv.copy()
+    if infidelity:
+        overlap = np.vdot(m.gs, v)
+        E = 1 - abs(overlap)**2
+        lam = -overlap*m.gs
+    else:
+        E, Hv = energy_c(v, D0, m.b, n)
+        lam = Hv.copy()
     g = np.zeros(p, dtype=np.float64)
     for ell in range(L - 1, -1, -1):
         vin = layer_in[ell]
@@ -253,7 +268,7 @@ def nov3_energy_grad(m, x, L):
         g[1] += 2.0 * float(np.vdot(lam, (-1j) * g0 * D1 * vA).real)
         g[2] += 2.0 * float(np.vdot(lam, (-1j) * g0 * D2 * vA).real)
         lam = lam * np.conj(phase)
-    return E, g, v
+    return float(E), g, v
 
 
 def qaoa_energy_grad(m, x, L):

@@ -322,12 +322,16 @@ $(6-2)/8=0.5$. With $J_{ij}=0.4$, this term contributes $0.2$ to energy.
 An X-basis histogram similarly supplies all $X_i$ and $X_iX_j$ products,
 but not the missing Z-basis probabilities.
 
-\textbf{Why classical Hadamards cannot fix a histogram.}
-$\ket{00}$ and $\ket{01}$ both have uniform probabilities for all four
-outcomes when both spins are measured in X. Yet their Z-pair correlations
-are $+1$ and $-1$. The X histogram alone cannot distinguish them, even
-with infinitely many shots. Amplitudes and relative phases contain more
-information than a histogram.
+\textbf{Which errors affect each setting?}
+Every run starts at encoded $\ket{000000}$ in the $Z$ basis. The pulse
+that prepares plus and the coherent H inside the mixer affect both
+measurement branches. For example, if preparation leaves one spin
+in $\ket0$ instead of $\ket+$, its $X$ average changes from 1 to 0
+and its $Z$ average changes from 0 to 1, even with perfect detection.
+The final basis-change pulse adds error to the Z branch. Detector errors
+can affect either branch. Calibrate each readout response for the state
+arriving after the last shell. The saved benchmark assumes ideal native
+detection and ideal input states at that boundary.
 
 Our equal-time spin-glass indicator is
 \begin{equation}

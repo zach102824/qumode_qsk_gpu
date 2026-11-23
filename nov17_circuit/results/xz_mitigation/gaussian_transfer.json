@@ -1,0 +1,53 @@
+{
+  "shots": 8192,
+  "target_shots": 6144,
+  "calibration_shots": 2048,
+  "calibration_probes": 16,
+  "shots_per_probe_by_fold": [
+    96,
+    32
+  ],
+  "heldout_probe_count": 8,
+  "training_exact_energy_range": [
+    -1.7777045521965187,
+    0.8070432106015042
+  ],
+  "target_ideal_energy": -2.6208718436846965,
+  "target_filtered_energy": -1.8453881659764568,
+  "target_unfiltered_energy": -1.717077327678834,
+  "scope": "Shot-level pilot. Gaussian inputs assumed already prepared; actual SNAP, H, shell and X/Z readout simulated. Ideal targets extend logical gates by identity on the unused local levels. Held-out probe values use exact simulated outcome probabilities.",
+  "models": {
+    "no_gaussian_correction": {
+      "energy": -1.8439768026998737,
+      "shot_sd": 0.12784188368529395,
+      "rmse": 0.7873407533001069,
+      "heldout_probe_rmse": 0.32526894754045815,
+      "slope": 1.0,
+      "intercept": 0.0
+    },
+    "additive_gaussian": {
+      "energy": -1.838586539089662,
+      "shot_sd": 0.18426671754661042,
+      "rmse": 0.8036891385202838,
+      "heldout_probe_rmse": 0.3495958992137547,
+      "slope": 1.0,
+      "intercept": 0.005390263610211548
+    },
+    "affine_gaussian": {
+      "energy": -1.197896602312528,
+      "shot_sd": 0.31861204711348634,
+      "rmse": 1.458200051612038,
+      "heldout_probe_rmse": 0.4252631924975495,
+      "slope": 0.6272494082036588,
+      "intercept": 0.006138229647238439
+    },
+    "regularized_gaussian": {
+      "energy": -1.2428954686173248,
+      "shot_sd": 0.30380968253307744,
+      "rmse": 1.4110622520590894,
+      "heldout_probe_rmse": 0.4192173476724338,
+      "slope": 0.6534191486916324,
+      "intercept": 0.006073061070369319
+    }
+  }
+}

@@ -67,6 +67,17 @@ def _multiply_inplace(dst, factor):
 
 def nov3_energy_grad(m, x, L, norm_atol=NORM_ATOL):
     """Return E, g, psi. E,g are host float64; psi is a device (batch, 2**N) array."""
+    return _nov3_grad(m, x, L, norm_atol, infidelity=False)
+
+
+def nov3_infidelity_grad(m, x, L, norm_atol=NORM_ATOL):
+    """Return 1 - ground-state fidelity, its gradient, and the prepared state."""
+    if m.gs is None:
+        raise ValueError("Load the ground state before evaluating infidelity")
+    return _nov3_grad(m, x, L, norm_atol, infidelity=True)
+
+
+def _nov3_grad(m, x, L, norm_atol, infidelity):
     xp = runtime.xp()
     L = int(L)
     x, batch, p = _as_batch_x(x, "nov3", L)
@@ -98,10 +109,14 @@ def nov3_energy_grad(m, x, L, norm_atol=NORM_ATOL):
         cur = kernels.walsh_inplace(cur, n)
 
     psi = cur.copy()
-    E_dev, Hv = kernels.energy(psi, D0, m.b, n)
+    if infidelity:
+        overlap = xp.sum(m.gs.conj()*psi, axis=1)
+        E_dev = 1 - xp.abs(overlap)**2
+        lam = -overlap[:, None]*m.gs
+    else:
+        E_dev, Hv = kernels.energy(psi, D0, m.b, n)
+        lam = Hv.copy()
     nrm_dev = kernels.norms(psi)
-
-    lam = Hv.copy()  # lam lives in this allocation; in-place updates only
     fwd = xp.empty((batch, dim), dtype=CPLX)
     g_dev = xp.zeros((batch, p), dtype=REAL)
     two = REAL(2.0)

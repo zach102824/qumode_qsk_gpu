@@ -6,9 +6,29 @@ for statistical sensitivity and do not overwrite any saved hardware results.
 import os,unittest
 import numpy as np
 from scipy.integrate import solve_ivp
-from ..models.trajectories import simulate,validate_run
+from ..models.trajectories import factorized_step, jumps, simulate, torch, validate_run
+from ..models.system import hamiltonians, parameters
 
 class TrajectoryValidationTests(unittest.TestCase):
+    def test_factorized_step_matches_dense_exponential(self):
+        n = 8
+        config = parameters()
+        h0,hc = map(torch.as_tensor, hamiltonians(n, config))
+        _,rate,_ = jumps(n, 'cpu')
+        h0 = h0-.5j*torch.diag(rate.sum(dim=0))
+        rng = np.random.default_rng(31)
+        shape = (8*n*n,3)
+        psi = torch.as_tensor(rng.normal(size=shape)+1j*rng.normal(size=shape))
+        dt = .005
+        rows = (np.r_[rng.normal(size=8),0.,0.],
+                np.r_[np.zeros(8),.34,-.51], np.zeros(10))
+        for row in rows:
+            drives = torch.as_tensor(row, dtype=h0.dtype)
+            full_h = h0+torch.einsum('k,kij->ij', drives, hc)
+            target = torch.linalg.matrix_exp(-1j*dt*full_h)@psi
+            actual = factorized_step(h0, hc, row, dt, n, config)(psi)
+            torch.testing.assert_close(actual, target, rtol=5e-10, atol=5e-10)
+
     def test_invalid_inputs_fail_before_device_allocation(self):
         rows=np.zeros((2,10));durations=np.ones(2)*.01;tar={'U':np.eye(64)}
         bad=[dict(durations=[.01]),dict(durations=[0,.01]),dict(dt_max=0),dict(samples=0),dict(N=7),dict(rows=rows+1j),dict(initial=np.ones(64)),dict(tar={'U':np.zeros((64,64))})]
