@@ -23,6 +23,8 @@ def atomic_npz(path, **payload):
 
 
 class ReferenceSolver:
+    krylov_sizes = (24, 48, 64)
+
     def __init__(self, n):
         self.n = n
         self.half = 1 << (n-1)
@@ -51,7 +53,7 @@ class ReferenceSolver:
     def solve(self, diag, field, parity, k, warm, rng):
         xp = self.xp
         op = self.operator(diag,field,parity)
-        for attempt,ncv in enumerate((24,48,64)):
+        for attempt,ncv in enumerate(self.krylov_sizes):
             if self.n <= 9:
                 # The small exact matrix follows the same parity-basis action.
                 rows = xp.arange(self.half)

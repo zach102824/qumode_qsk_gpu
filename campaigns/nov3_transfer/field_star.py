@@ -33,7 +33,7 @@ def walsh(values):
     return v
 
 
-def star(j):
+def star_coefficients(j):
     groups, masks = quartets(len(j))
     coeff = np.zeros(len(groups))
     for c in range(4):
@@ -41,6 +41,11 @@ def star(j):
         leaves = np.delete(groups,c,axis=1)
         coeff += j[center[:,None],leaves].prod(axis=1)
     coeff *= np.linalg.norm(j[np.triu_indices(len(j),1)]) / np.linalg.norm(coeff)
+    return masks, coeff
+
+
+def star(j):
+    masks, coeff = star_coefficients(j)
     weights = np.zeros(1 << len(j))
     weights[masks] = coeff
     return walsh(weights), coeff

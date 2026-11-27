@@ -171,9 +171,7 @@ def audit_states(qaoa, nov23, diag, generators, ground, ref, scale):
                                np.sqrt(2) * state[:qaoa.dim], atol=1e-12)
 
 
-def score_shard(n, seeds, frozen, path):
-    if path.exists():
-        return
+def scoring_circuits(n):
     physical = ReferenceSolver(n)
     xp = physical.xp
     qaoa = EvenQAOA(n, xp)
@@ -185,6 +183,35 @@ def score_shard(n, seeds, frozen, path):
         return qaoa.final_state
 
     qaoa.transform = capture
+    return physical, qaoa, nov23
+
+
+def score_pair(n, depth, qaoa, nov23, ref_data, frozen):
+    field, e0, scale, r, log_edge, ground, diag, generators = ref_data
+    xp = qaoa.xp
+    config = frozen['config']
+    schedules = frozen['depths'][str(depth)]
+    theta = nov_angles(np.asarray(schedules['nov23']['x']), depth,
+                       r, log_edge, config['center'])
+    loss, en = nov23.evaluate(theta, generators, ground, False,
+                              field=field, physical_diag=diag)
+    norm_nov = xp.vdot(qaoa.final_state, qaoa.final_state).real
+    theta = angles(np.asarray(schedules['qaoa']['x']), depth, np.asarray(scale),
+                   r, log_edge, config['center'])[0]
+    fq, eq = qaoa.evaluate(theta[None, :], diag, ground, False, transverse_field=field)
+    norm_qaoa = xp.vdot(qaoa.final_state, qaoa.final_state).real
+    values = [1-loss, float(fq[0]), (en-e0)/n, (float(eq[0])-e0)/n]
+    assert np.isfinite(values).all()
+    assert all(-1e-9 <= f <= 1 + 1e-9 for f in values[:2]) and min(values[2:]) >= -1e-8
+    np.testing.assert_allclose([float(norm_nov), float(norm_qaoa)], 1., atol=1e-10, rtol=0)
+    return values
+
+
+def score_shard(n, seeds, frozen, path):
+    if path.exists():
+        return
+    physical, qaoa, nov23 = scoring_circuits(n)
+    xp = physical.xp
     rows = []
     config = frozen['config']
     for index, seed in enumerate(seeds):
@@ -199,21 +226,9 @@ def score_shard(n, seeds, frozen, path):
                                xp.asarray(star(j)[0][:qaoa.dim] / scale)))
         if n == 6 and index == 0:
             audit_states(qaoa, nov23, diag, generators, ground, ref, scale)
+        ref_data = (field, e0, scale, r, log_edge, ground, diag, generators)
         for depth in DEPTHS:
-            schedules = frozen['depths'][str(depth)]
-            theta = nov_angles(np.asarray(schedules['nov23']['x']), depth,
-                               r, log_edge, config['center'])
-            loss, en = nov23.evaluate(theta, generators, ground, False,
-                                      field=field, physical_diag=diag)
-            norm_nov = xp.vdot(qaoa.final_state, qaoa.final_state).real
-            theta = angles(np.asarray(schedules['qaoa']['x']), depth, np.asarray(scale),
-                           r, log_edge, config['center'])[0]
-            fq, eq = qaoa.evaluate(theta[None, :], diag, ground, False, transverse_field=field)
-            norm_qaoa = xp.vdot(qaoa.final_state, qaoa.final_state).real
-            values = [1-loss, float(fq[0]), (en-e0)/n, (float(eq[0])-e0)/n]
-            assert np.isfinite(values).all()
-            assert all(-1e-9 <= f <= 1 + 1e-9 for f in values[:2]) and min(values[2:]) >= -1e-8
-            np.testing.assert_allclose([float(norm_nov), float(norm_qaoa)], 1., atol=1e-10, rtol=0)
+            values = score_pair(n, depth, qaoa, nov23, ref_data, frozen)
             rows.append([n, seed, depth, *values])
         if (index + 1) % 25 == 0:
             print(f'N={n} {path.stem} scored {index+1}/{len(seeds)}', flush=True)

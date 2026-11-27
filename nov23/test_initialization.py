@@ -49,15 +49,15 @@ def heldout_models():
     return models
 
 
-def parameter_adapter(depth):
+def parameter_adapter(depth, extra=0):
     # Strip the old unused entries and optimize the one-spin beta in radians.
-    active = np.r_[0, np.arange(3, 4 * depth + 8)]
+    active = np.r_[0, np.arange(3, 4 * depth + 8 + extra)]
     scale = np.ones(len(active))
     scale[1:1 + 3 * depth:3] = -2
 
     def wrap(loss):
         def evaluate(x):
-            legacy = np.zeros(4 * depth + 8)
+            legacy = np.zeros(4 * depth + 8 + extra)
             legacy[active] = x * scale
             f, g = loss(legacy)
             return float(f), g[active] * scale

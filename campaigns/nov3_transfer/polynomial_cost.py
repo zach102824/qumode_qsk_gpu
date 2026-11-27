@@ -47,7 +47,12 @@ def training_data(plan):
     return models,np.asarray(extra)
 
 
-def objective(d, features, models, bundle, *, split_two_layers=False):
+def weight_offset(delta, width):
+    return delta if width is None else width * np.tanh(delta / width)
+
+
+def objective(d, features, models, bundle, *, split_two_layers=False, weight_slopes=(),
+              weight_width=None):
     if split_two_layers and d != 2:
         raise ValueError("A pulse split requires exactly two layers")
     rule = bundle['fits'][str(d)]
@@ -57,6 +62,10 @@ def objective(d, features, models, bundle, *, split_two_layers=False):
     h = hadamard(64).astype(complex)/8
     shell = models[0].shell
     p = 3+3*d
+    coeff_start = p+d+2
+    coeff_end = coeff_start + features.shape[1]
+    if weight_slopes:
+        adaptive = features[:, weight_slopes, :]
     # x uses the archived Nov3 layout with two unused template slots, followed by polynomial weights.
     def loss(x):
         field = r*np.exp(x[p+d+1]*log_edge)
@@ -64,8 +73,12 @@ def objective(d, features, models, bundle, *, split_two_layers=False):
         gamma = x[0]*(1+x[p]*delta)
         base = x[3:p].reshape(d,3)
         mix_slopes = x[p+1:p+1+d]
-        coeff = x[p+d+2:p+d+2+features.shape[1]]
+        coeff = x[coeff_start:coeff_end]
         gen = j + np.einsum('skt,k->st', features, coeff)
+        if weight_slopes:
+            offset = weight_offset(delta, weight_width)
+            shape_response = np.einsum('skt,k->st', adaptive, x[coeff_end:coeff_end+len(weight_slopes)])
+            gen += offset[:, None]*shape_response
         phase = np.exp(-1j*gamma[:,None]*gen) if not split_two_layers else None
         psi = np.full(j.shape,.125,dtype=complex)
         cache=[]
@@ -100,7 +113,13 @@ def objective(d, features, models, bundle, *, split_two_layers=False):
             grad[0]+=(gg*(1+x[p]*delta)).mean()
             grad[p]+=(gg*x[0]*delta).mean()
             ddelta+=gg*x[0]*x[p]
-            grad[p+d+2:p+d+2+len(coeff)]+=np.einsum('st,skt->k',gen_grad*gamma[:,None],features)/len(models)
+            cost_grad = gen_grad*gamma[:, None]
+            grad[coeff_start:coeff_end] += np.einsum('st,skt->k', cost_grad, features)/len(models)
+            if weight_slopes:
+                offset_derivative = 1 if weight_width is None else 1 - (offset / weight_width)**2
+                ddelta += offset_derivative * (cost_grad*shape_response).sum(axis=1)
+                grad[coeff_end:coeff_end+len(weight_slopes)] += np.einsum(
+                    'st,skt->k', cost_grad*offset[:, None], adaptive)/len(models)
             adj*=phase.conj()
         grad[p+d+1]=(ddelta*field*log_edge).mean()
         return 1-(abs(overlap)**2).mean(),grad
