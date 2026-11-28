@@ -1,20 +1,20 @@
-# Nov17 circuit and noisy simulation workspace
+# Two-cavity hardware model and historical Nov17 replays
 
-This is the continuing workspace for the Nov17 hardware implementation of the unchanged Nov3 six-spin ansatz. Two cavities encode three binary spins each; two local control transmons and one shared bus provide physical control. GPU runs default to **GPU 1**.
+For new work, follow the [root Nov23–Xu workflow](../README.md). This folder supplies the Xu hardware model and the existing pulse-control and readout tools. The saved Nov17 replays in this folder use the earlier Nov3 six-spin ansatz and their original hardware settings. GPU replays default to **GPU 1**.
 
 - [Tutorial PDF](docs/nov17_tutorial.pdf): ten one-page lessons, with core equations and worked examples; start here for the physical picture.
-- [Methods PDF](docs/nov17_methods.pdf): LaTeX/REVTeX 4.2 PRB format with standard transmon Pauli notation; total physical Hamiltonian, active terms for joint SNAP/local GRAPE, explicit K/M ansatz and state evolution, Lindblad noise bullets, and seven primary references.
-- [Noise strengths](noise_strengths.txt): readable parameter values, units, provenance, and omitted channels.
-- [Machine-readable noise configuration](config/noise_model.json): baseline source for the full-system Hamiltonian, collapse operators, and trajectories.
+- [Methods PDF](docs/nov17_methods.pdf) gives Xu's device Hamiltonian, its rotating-frame form, the joint SNAP and local GRAPE terms, and the complete device parameter table.
+- [Hardware specification](config/xu2020_hardware.json) records the working gate settings and Xu's measured parameters in the paper's notation.
+- [Historical noise strengths](historical_noise_strengths.txt) and [historical replay configuration](config/noise_model.json) document the parameters used by the saved pulse bank and results.
 - [Current X/Z-only mitigation study](results/xz_mitigation/README.md) covers one-copy symmetry checks, physical H folds and Gaussian SNAP calibration with a common resource budget.
 - [Mixed X/Y readout benchmark](results/xy_readout/README.md) covers the optional full spin-flip check, compiled pulses, and the noisy energy forecast.
 - [Six-spin, one-layer susceptibility sweep](results/susceptibility_sweep/README.md) compares exact, ideal ansatz, and noisy pulse-level curves across field strength.
 - [Earlier GPU-1 noise sweep and mitigation pilot](results/noise_sweep/README.md) includes density matrices, readout correction, and equal-budget extrapolation.
 - [Existing hardware comparisons](results/hardware_summary.md): coherent and noisy state fidelities, with pulse durations and uncertainties.
 
-## Circuit and measurement
+## Historical Nov17 circuit and measurement
 
-Start from cavity vacuum, the encoded Z-basis \(|000000\rangle\), with all three transmons in \(g\). The local GRAPE pulse prepares \(|+\rangle^{\otimes6}\) from that specific input. Each layer then applies the joint ZZ phase and the Hadamard–full shell–Hadamard mixer. Keep all shell terms and use a coherent H inside the mixer.
+Start from cavity vacuum, the encoded Z-basis $|000000\rangle$, with all three transmons in $g$. The local GRAPE pulse prepares $|+\rangle^{\otimes6}$ from that specific input. Each layer then applies the joint ZZ phase and the Hadamard–full shell–Hadamard mixer. Keep all shell terms and use a coherent H inside the mixer.
 
 Use the same preparation through the last shell for every shot. A cavity measured directly in Fock number gives original-spin X information. A cavity measured after the final basis-change pulse gives original-spin Z information. The initial plus preparation and interior mixer H can change the state seen by **both** branches. The Z branch also has the extra basis-change pulse. The native X branch can have its own detector assignment errors.
 
@@ -37,9 +37,23 @@ The variational SK Hamiltonian is an objective, not an extra physical drift duri
 
 The obsolete Nov13 workspace and unrelated direct-XX searches have been removed. Useful GRAPE calibration and noise results were moved here. No recovery archive is required. The package uses the repository's tracked `cpu_oracle` as its logical reference. The 20 saved state-parameter snapshots are bundled under `results/reference_states/`, with original run paths and SHA-256 provenance, so tests do not depend on untracked local run files.
 
-## Noise baseline and what was already simulated
+## Hardware reference and saved simulations
 
-Cavity T1 is 600 us (user supplied, assigned to both cavities). Each transmon has assumed T1=50 us and T2=30 us, not device measurements. The TXT gives the corresponding rates and all explicit assumptions.
+The hardware reference is Xu et al.'s device B. Their storage cavities $S_1,S_2$ map to Nov17 cavities A and B. The local transmons $Q_1,Q_2$ map to local A and B, and $Q_3$ is the shared bus. The methods PDF cross-references Eq. S1 and Tables S1–S2 and shows how the paper's positive Kerr magnitudes enter the simulator with negative signs. [Xu et al., Supplement II](https://arxiv.org/pdf/1810.04690#page=9)
+
+Load the working gate model with Xu's dispersive shifts and Kerr terms:
+
+```python
+from nov17_circuit.models.system import hamiltonians, named_collapse_operators, working_gate_overrides
+
+working = working_gate_overrides()
+h0, controls = hamiltonians(8, working)
+collapse = named_collapse_operators(8, working)
+```
+
+Here 8 is the example cavity cutoff. The working model uses cavity $T_1$ of 600 µs for each cavity, transmon $T_1/T_2$ of 50/30 µs for each of the three transmons, and vacuum readout resonators. The 7.063 MHz bus detuning centers the logical spectrum. For a comparison using Xu's measured lifetimes, call `xu2020_gate_overrides()`, which uses the measured transmon Ramsey $T_2^*$ as an effective Markovian $T_2$. The spec also records Xu's measured readout and anharmonicity data and reported thermal population.
+
+The saved pulse bank and replay commands use the historical model. It has a user-supplied cavity $T_1$ of 600 µs for both cavities and assumed transmon $T_1/T_2$ of 50/30 µs for all three transmons. Simulating the Xu-based Nov17 circuit requires recompiling preparation, Hadamard, shell, bus, and readout pulses for that model, with separate local waveforms for the two cavity–transmon pairs.
 
 Existing local preparation runs propagate a density matrix with symmetric unitary/noise splitting. Existing full-circuit runs use finite-step quantum-jump trajectories, an unraveling of the stated Lindblad equation. They are not a full-system dense density-matrix integration. The new `models/system.py` exposes the common Hamiltonian, named collapse operators, and a density-matrix RHS for future integration. Results retained here were generated with the baseline parameters; changing configuration does not regenerate saved results or recalibrate pulse/readout banks.
 

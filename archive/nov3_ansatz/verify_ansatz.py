@@ -1,6 +1,6 @@
 """Independent dense Pauli checks against the actual repository implementation.
 
-Run from any directory: /path/to/repo/.venv/bin/python explain/verify_ansatz.py
+Run from any directory: /path/to/repo/.venv/bin/python archive/nov3_ansatz/verify_ansatz.py
 Only small systems are used. No CUDA initialization or production jobs.
 """
 import os
@@ -16,7 +16,7 @@ from itertools import combinations
 import numpy as np
 from scipy.linalg import expm
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
 from cpu_oracle.src.hamiltonian import Model, make_J
@@ -148,7 +148,7 @@ def main():
         check('zero_template_'+name, zero[name], np.zeros((6, 6)))
     paths = ['cpu_oracle/src/hamiltonian.py', 'cpu_oracle/src/kernels_numba.py',
              'src/qumode_qsk_gpu/model.py', 'src/qumode_qsk_gpu/kernels.py',
-             'explain/verify_ansatz.py']
+             'archive/nov3_ansatz/verify_ansatz.py']
     result = dict(verdict='PASS', tolerance=2e-11, cases=cases,
                   max_absolute_errors=errors,
                   scope='CPU dense Pauli matrices vs CPU state evolution and GPU host builders; no CUDA execution',

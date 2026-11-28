@@ -1,9 +1,9 @@
-"""Generate the human-readable noise baseline and LaTeX parameter macros."""
+"""Generate the historical replay noise summary and LaTeX parameter macros."""
 import math,json,hashlib
 from ..models.system import ROOT,DEFAULT_CONFIG,parameters
 
 def main():
-    p=parameters();lines=['NOV17 OPEN-SYSTEM BASELINE','==========================','',
+    p=parameters();lines=['HISTORICAL NOV17 OPEN-SYSTEM BASELINE','====================================','',
         'Architecture: two cavities + local transmons q_A,q_B + shared bus q_b.',
         'Encoded spins: 3 per cavity, 6 total, binary Fock levels 0..7.',
         'Tensor order: (q_b, q_A, cavity_A, q_B, cavity_B).',
@@ -72,7 +72,8 @@ def main():
         'Source of truth: config/noise_model.json; models/system.py implements',
         'the same Hamiltonian and collapse operators used by the trajectory code.',
         'Regenerate: python -m nov17_circuit.scripts.noise_spec','']
-    (ROOT/'noise_strengths.txt').write_text('\n'.join(lines))
+    summary=ROOT/'historical_noise_strengths.txt'
+    summary.write_text('\n'.join(lines))
     names={'ChiLA':'chi_local_A_MHz','ChiLB':'chi_local_B_MHz','ChiBA':'chi_bus_A_MHz',
         'ChiBB':'chi_bus_B_MHz','DeltaBus':'detuning_bus_MHz','CavBound':'cavity_drive_quadrature_bound_MHz',
         'QBound':'transmon_drive_quadrature_bound_MHz','CavityLife':'T1_cavity_A_us',
@@ -80,6 +81,6 @@ def main():
     macros=['% Generated from config/noise_model.json; do not edit.']
     macros += [f'\\newcommand{{\\{key}}}{{{p[value]:g}}}' for key,value in names.items()]
     (ROOT/'docs/config_values.tex').write_text('\n'.join(macros)+'\n')
-    print(ROOT/'noise_strengths.txt')
+    print(summary)
 
 if __name__=='__main__':main()

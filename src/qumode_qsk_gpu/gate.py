@@ -13,7 +13,7 @@ Production jobs refuse to run unless a GPU_test PASS stamp exists and matches:
 The binding is computed once per process after acquire() and reused for
 resume checks. It is re-hashed at stamp write, at round start/finish, and
 on an explicit verify, so a mid-run mutation of source/fixtures/tolerances
-is detected. reviews/ is not part of the source pin set.
+is detected. archive/gpu_reviews/ is not part of the source pin set.
 
 Stamps are written only by scripts/run_gpu_test.py after all required checks
 pass on the user's GPU. This package never auto-starts production work.
@@ -55,7 +55,7 @@ def invalidate_binding_cache():
 
 
 def _iter_source_files():
-    # reviews/ is excluded so appending ROUND*.md / FIXLOG after a PASS stamp
+    # archive/gpu_reviews/ is excluded so appending ROUND*.md / FIXLOG after a PASS stamp
     # does not silently invalidate production. Review documents are not executed.
     roots = [SRC / "qumode_qsk_gpu", CPU_ORACLE, PROTOCOL, Path(ROOT) / "scripts",
              Path(ROOT) / "GPU_test" / "tests", Path(ROOT) / "docs"]

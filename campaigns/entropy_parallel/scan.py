@@ -1,7 +1,7 @@
 """Two-process exact entropy scan; production source remains untouched."""
 import os,sys,json,time,argparse,concurrent.futures,multiprocessing,ctypes
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
 def worker(task):
  n,seed,fields,threads,out=task
  from cpu_oracle.src.hamiltonian import Model

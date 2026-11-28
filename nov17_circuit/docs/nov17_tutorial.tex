@@ -33,14 +33,14 @@ spins $(0,2,4)$ from the least to the most significant bit; cavity $B$
 stores $(1,3,5)$. Thus $\ket{5}_A\ket{2}_B$ represents spin bits
 $(s_0,s_1,s_2,s_3,s_4,s_5)=(1,0,0,1,1,0)$.
 
-There are two local control transmons, $q_A$ and $q_B$, plus a shared bus
-$q_b$. Each is approximated by two levels, $\ket g$ and $\ket e$.
-The coupling graph is
+We use Xu et al.'s labels $S_1,S_2$ for cavities $A,B$, $Q_1,Q_2$ for
+the local transmons, and $Q_3$ for the shared bus. Each transmon uses
+$\ket g,\ket e$ in the gate model. The coupling graph is
 \begin{center}
 \begin{tabular}{ccccc}
-$q_A$&&&&$q_B$\\
+$Q_1$&&&&$Q_2$\\
 $\vert$&&&&$\vert$\\
-Cavity $A$&---&Bus $q_b$&---&Cavity $B$
+$S_1$&---&$Q_3$&---&$S_2$
 \end{tabular}
 \end{center}
 The physical system starts in vacuum with all transmons in $g$.
@@ -112,61 +112,57 @@ $E(\boldsymbol\theta)$ & Measured or computed objective for the optimizer\\\bott
 
 \clearpage
 \lesson{3. Which physical Hamiltonian controls the device?}{Fixed dispersive coupling makes frequencies depend on photon number; drives do the active control.}
-In rotating frames, use $h=H_{\rm sys}/\hbar$ so that its units are angular
-frequency. The total baseline for two cavities and three transmons is
+Use $h=H_{\rm sys}/\hbar$ in angular-frequency units. Let
+$n_{si}=a_{si}^\dagger a_{si}$ count photons in $S_i$, and
+$P_i=\ket{e_i}\bra{e_i}$ select the excited state of $Q_i$. In rotating
+frames, the storage and transmon terms of Xu's Eq.~(S1) give
 \begin{equation}
 \boxed{\begin{aligned}
- h(t)={}&\underbrace{\sum_{j=A,B}\widetilde\Delta_{c,j}n_j
-           +\sum_{r=A,B,b}\frac{\Delta_{q,r}}2\sigma_r^z}_{\text{detunings}}\\
- &\underbrace{-\frac12\sum_{r,j}\chi_{rj}n_j\sigma_r^z}_{\text{dispersive coupling}}\\
- &+\underbrace{\sum_j(\epsilon_j a_j^\dagger+\epsilon_j^*a_j)
-       +\sum_r(\Omega_r\sigma_r^++\Omega_r^*\sigma_r^-)}_{\text{applied drives}}.
+ h(t)={}&\sum_{i=1}^2\Delta_{si}n_{si}
+      +\sum_{i=1}^3\Delta_{qi}P_i\\
+ &-\chi_{s1q1}n_{s1}P_1-\chi_{s2q2}n_{s2}P_2\\
+ &-(\chi_{s1q3}n_{s1}+\chi_{s2q3}n_{s2})P_3\\
+ &-\sum_{i=1}^2 \frac{K_{si}}2 n_{si}(n_{si}-1)
+      -\chi_{s1s2}n_{s1}n_{s2}+h_{\rm d}(t).
 \end{aligned}}
 \end{equation}
-$\Delta$ means mode frequency minus drive-frame frequency. The four
-nonzero shifts are $\chi_{AA}=\chi_A$, $\chi_{BB}=\chi_B$,
-$\chi_{bA}$, and $\chi_{bB}$. The complex envelopes $\epsilon$ and $\Omega$
-contain the two I/Q drive quadratures: the real and imaginary parts that
-set drive strength and phase. Optional Kerr and exchange terms
-are zero in the present baseline; the methods PDF specifies their extensions.
+To read alongside their lab-frame equation, replace $\Delta_{si},\Delta_{qi}$
+by the bare frequencies $\omega_{si},\omega_{qi}$. Their full device
+also includes the readout resonators $R_i$. During gate evolution we take
+those modes to be in vacuum.
 
-\example With local $\chi_A/(2\pi)=1$ MHz, adding one photon lowers the
-local transmon's transition frequency by $1$ MHz. Cavity drives mix photon
-numbers; transmon drives rotate the physical transmon. The fixed coupling
-lets those rotations respond differently to different photon numbers.
+\example In Xu's Table S1, the local shifts divided by $2\pi$ are
+$1.599/2.670$ MHz for $Q_1/Q_2$. Adding one photon to $S_1$ lowers
+$Q_1$'s transition by $1.599$ MHz. The two bus shifts are $0.524/1.494$
+MHz. With $Q_3$ in $g$, its term vanishes. The measured
+$\chi_{s1s2}/(2\pi)=4$ kHz couples the cavities even in that sector.
 
-\textbf{The factor of two matters.} The $\chi$ quoted here is the full
-transmon transition shift per photon. Because the two $\sigma_z$
-eigenvalues differ by two, the Hamiltonian coefficient is $-\chi/2$.
-To preserve the configured ground-transmon cavity frequencies, write
-\begin{equation}
- \widetilde\Delta_{c,j}=\Delta_{c,j}-\frac12\sum_r\chi_{rj}.
-\end{equation}
-\example For cavity $A$, the local and bus shifts are both $1$ MHz and the
-configured $\Delta_{c,A}=0$. Hence $\widetilde\Delta_{c,A}/(2\pi)=-1$ MHz.
-With both transmons in $g$, their dispersive contributions give
-$+0.5n_A+0.5n_A$ MHz and exactly cancel $-n_A$ MHz. Dropping this cavity
-half-shift would change the dynamics.
+\textbf{Connecting to Pauli notation.} Substituting
+$P_i=(I+\sigma_i^z)/2$ gives both $-\chi n\sigma_i^z/2$ and $-\chi n/2$.
+Keep the second term as part of the cavity detuning. It depends on photon
+number.
 
-\textbf{Units and drive convention.} Time is in $\mu$s; multiply MHz by
-$2\pi$ to obtain rad/$\mu$s. Our transmon drive has no extra $1/2$:
-its resonant angular Rabi frequency is $2|\Omega|$.
-For $\Omega/(2\pi)=0.1$ MHz, a resonant $\pi$ rotation takes
-$\pi/(2|\Omega|)=2.5\,\mu$s. Dissipation rates $1/T$ have no $2\pi$ factor.
-\takeaway{Dispersive terms stay present. A pulse schedule chooses which drives to apply.}
+\textbf{Microwave drives.} Xu labels the complex drives
+$\epsilon_{si}$ for the cavities and $\epsilon_{qi}$ for the transmons.
+Their real and imaginary parts are the I/Q quadratures. The terms are
+$\epsilon_{si}a_{si}^\dagger+\epsilon_{qi}\sigma_i^+$ plus their Hermitian
+conjugates for a local cavity--transmon pair. A resonant transmon drive
+at $\epsilon_{qi}/(2\pi)=0.1$ MHz gives a $\pi$ time of $2.5\,\mu$s.
+Multiply MHz by $2\pi$ to obtain rad/$\mu$s. Dissipation rates have no
+$2\pi$ factor.
+\takeaway{The dispersive and Kerr terms stay present while the schedule changes the drives.}
 
 \clearpage
 \lesson{4. How does one bus pulse implement joint SNAP?}{It gives each joint photon-number component its own phase.}
-During the joint phase gate, drive only the shared bus. In a fixed cavity
-component $\ket{n,m}$, the bus sees the conditional detuning
+During the joint phase gate, drive $Q_3$. For photon numbers $n,m$ in
+$S_1,S_2$, the bus sees the conditional detuning
 \begin{equation}
- \boxed{\delta_{nm}=\Delta_{q,b}-\chi_{bA}n-\chi_{bB}m.}
+ \boxed{\delta_{nm}=\Delta_{q3}-\chi_{s1q3}n-\chi_{s2q3}m.}
 \end{equation}
-\example Our baseline gives $\delta_{nm}/(2\pi)=8.05-n-1.3m$ MHz.
-The components $\ket{1,0}$ and $\ket{0,1}$ therefore correspond to
-$7.05$ and $6.75$ MHz. They can acquire different phases under a shaped
-bus drive. Across the logical $8\times8$ space, the smallest separation
-is only $0.1$ MHz, so selectivity is a real pulse-design constraint.
+\example With Xu's shifts and a centered Nov17 carrier,
+$\delta_{nm}/(2\pi)=7.063-0.524n-1.494m$ MHz. The closest pairs
+are separated by $78$ kHz in the linear model. The saved pulses instead
+used $8.05-n-1.3m$ MHz and a $100$ kHz minimum spacing.
 
 The desired cavity operation is
 \begin{equation}
@@ -190,31 +186,30 @@ $\Phi_{00}+\Phi_{11}-\Phi_{01}-\Phi_{10}=\pi$ cannot arise from that sum.
 The joint bus control provides the required nonseparable phase.
 An undriven bus held in $g$ does not implement this arbitrary phase table.
 
-\textbf{How the papers fit.} Heeres et al. introduce number-selective
-SNAP phases in one storage cavity; our joint operation extends that idea
-using a bus coupled to two storage modes. Wang et al. provide an
-experimental shared-transmon/two-cavity precedent. Zhang et al.
-(arXiv:1808.07960) analyze driven exchange and beam-splitter interactions,
-which move photons between cavities. That is a different operation from
-this number-diagonal phase gate.
+\textbf{Experimental precedent.} Xu et al. used a shared transmon and a
+nine-tone selective pulse for their two-cavity CZ. Nov17's 64-state target
+is a numerical pulse-design problem. With measured Kerr, the storage
+phases accumulated during the bus pulse must be included in that target.
 \takeaway{Joint SNAP changes phases without changing ideal Fock populations. The bus drive and both bus dispersive shifts work together.}
 
 \clearpage
 \lesson{5. What does local GRAPE actually do?}{GRAPE chooses microwave waveforms; it is not an additional physical gate or coupling.}
-With the bus in $g$ and its drive off, the ideal baseline separates into two
-local control problems. For cavity $j$ and its local transmon,
+With $Q_3$ in $g$ and its drive off, the terms for $S_i,Q_i$ are
 \begin{equation}
 \boxed{\begin{aligned}
- h_j(t)={}&(\Delta_{c,j}-\chi_j/2)n_j
-       +\frac{\Delta_{q,j}-\chi_j n_j}{2}\sigma_j^z\\
- &+\epsilon_j(t)a_j^\dagger+\epsilon_j^*(t)a_j
-       +\Omega_j(t)\sigma_j^++\Omega_j^*(t)\sigma_j^-.
+ h_i(t)={}&\Delta_{si}n_{si}
+       +(\Delta_{qi}-\chi_{siqi}n_{si})P_i
+       -\frac{K_{si}}2 n_{si}(n_{si}-1)\\
+ &+\epsilon_{si}(t)a_{si}^\dagger+\epsilon_{si}^*(t)a_{si}\\
+ &+\epsilon_{qi}(t)\sigma_i^++\epsilon_{qi}^*(t)\sigma_i^-.
 \end{aligned}}
 \end{equation}
-\example At zero configured detunings and $\chi_j/(2\pi)=1$ MHz, the drift
-on $\ket{g,n}$ is zero: $-n/2+n/2=0$. On $\ket{e,n}$ it is $-n$ MHz.
-Turning on the cavity drive mixes Fock levels; driving the transmon accesses
-this number-dependent evolution. Both controls are available during GRAPE.
+The full Xu-based model also includes cross-Kerr between the cavities.
+The saved local searches used two identical $1$ MHz models with both
+self-Kerr and cross-Kerr set to zero. At zero detuning in that model,
+the drift on $\ket{g,n}$ is zero and on $\ket{e,n}$ is $-2\pi n$ rad/$\mu$s.
+The cavity drive mixes Fock levels and the transmon drive accesses the
+number-dependent dynamics.
 
 Divide the pulse into short constant-amplitude bins. GRAPE adjusts the four
 real amplitudes per bin to improve overlap with a target. It uses derivatives
@@ -466,7 +461,7 @@ probability. For example, if the cavities are exactly on target but the
 auxiliaries finish in $ggg$ only 90\% of the time, $F_{\rm cav}=1$ and
 $F_{ggg}=0.9$.
 
-\textbf{Our verified example:} $N=6$, $L=1$, $B=0.183$, instance seed
+\textbf{Verified example with the historical parameters:} $N=6$, $L=1$, $B=0.183$, instance seed
 $831106000$, shorter H, $21.55\,\mu$s preparation. Final readout noise is
 excluded; these are fixed ideal-optimized parameters.
 \begin{center}
@@ -492,6 +487,7 @@ was overlap with the ideal ansatz, which is a different target.
 
 \textbf{Where to read more.} The companion methods PDF gives full notation
 and references. Useful primary papers are
+\href{https://arxiv.org/pdf/1810.04690#page=9}{Xu et al. (device Hamiltonian and joint SNAP)},
 \href{https://arxiv.org/abs/1503.01496}{Heeres et al. (SNAP)},
 \href{https://doi.org/10.1103/PhysRevA.92.040303}{Krastanov et al. (oscillator control)},
 \href{https://arxiv.org/abs/1601.05505}{Wang et al. (two cavities)},

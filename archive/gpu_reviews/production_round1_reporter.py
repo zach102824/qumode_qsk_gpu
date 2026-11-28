@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 REPO = "zach102824/qumode_qsk_gpu"
 ISSUE = 3
 LOG = ROOT / "logs/production_round1.log"

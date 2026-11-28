@@ -15,7 +15,7 @@ a clean `scripts/static_check.py` as a PASS.
 
 All GPU kernels, reverse-mode gradients, and optimizer drivers were written
 to match the audited CPU source by inspection and were revised after the
-ROUND 1 and ROUND 2 reviews (see `reviews/ROUND1_FIXLOG.md` and `reviews/ROUND2_FIXLOG.md`). Until
+ROUND 1 and ROUND 2 reviews (see `archive/gpu_reviews/ROUND1_FIXLOG.md` and `archive/gpu_reviews/ROUND2_FIXLOG.md`). Until
 `scripts/run_gpu_test.py` PASSes on a real device, treat the port as
 unproven. This tree never writes a PASS stamp in the authoring environment
 and never fabricates a performance number.
@@ -167,7 +167,7 @@ host): Python 3.13.5, numpy 2.5.4, scipy 1.18.1, numba 0.68.0.
 
 `GPU_TEST_PASS` binds source pins (gpu package, cpu_oracle, protocol
 including the addendum, scripts, tests, docs, README, requirements,
-tolerances — **not** `reviews/`), SHA of every fixture file, the fixture
+tolerances — **not** `archive/gpu_reviews/`), SHA of every fixture file, the fixture
 manifest, tolerances SHA, device name / compute capability, dtypes, and
 NumPy / SciPy / CuPy / CUDA versions. Resume of a result file also
 requires those provenance fields plus N/seed/L/method (and SPSA

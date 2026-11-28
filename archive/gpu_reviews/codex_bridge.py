@@ -20,15 +20,15 @@ import traceback
 REPO = "zach102824/qumode_qsk_gpu"
 BASE = "dev/codex-debug"
 LABEL = "codex-task"
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 STATE = Path.home() / ".local/state/qsk-codex-bridge"
 TASKS = STATE / "tasks"
 PROTECTED = ("protocol/", "cpu_oracle/", "GPU_test/", ".github/", "stamps/",
              "runs/", "data/", "logs/", "summaries/")
 DENIED = {"requirements.txt", ".gitignore", "pyproject.toml",
-          "src/qumode_qsk_gpu/protocol.py", "reviews/codex_bridge.py",
-          "reviews/production_round1_reporter.py", "AGENTS.md"}
-ALLOWED = ("src/", "scripts/", "tests/", "docs/", "reviews/", "README.md")
+          "src/qumode_qsk_gpu/protocol.py", "archive/gpu_reviews/codex_bridge.py",
+          "archive/gpu_reviews/production_round1_reporter.py", "AGENTS.md"}
+ALLOWED = ("src/", "scripts/", "tests/", "docs/", "archive/gpu_reviews/", "README.md")
 STOP = False
 
 
@@ -88,7 +88,7 @@ def allowed_path(path):
         return False
     if not any(path.startswith(p) for p in ALLOWED):
         return False
-    if path.startswith("reviews/") and not path.endswith(".md"):
+    if path.startswith("archive/gpu_reviews/") and not path.endswith(".md"):
         return False
     return True
 

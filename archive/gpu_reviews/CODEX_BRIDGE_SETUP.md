@@ -8,7 +8,7 @@ This is an experimental, owner-approved code-editing bridge. It is separate from
 gh label create codex-task --repo zach102824/qumode_qsk_gpu --color 6F42C1 --description "Owner-approved local Codex coding task" --force
 git clone --branch dev/codex-debug https://github.com/zach102824/qumode_qsk_gpu.git ~/projects/qsk_codex_bridge
 cd ~/projects/qsk_codex_bridge
-python3 reviews/codex_bridge.py start
+python3 archive/gpu_reviews/codex_bridge.py start
 ```
 
 Leave this terminal open. No GPU production is launched by this worker. If a new branch checkout exists already, do not overwrite it. Stop with Ctrl-C. State and results are under `~/.local/state/qsk-codex-bridge/`.

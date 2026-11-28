@@ -13,6 +13,46 @@ DEFAULT_CONFIG=json.loads((ROOT/'config/noise_model.json').read_text())
 CONTROL_NAMES=('cavity_A_I','cavity_A_Q','cavity_B_I','cavity_B_Q',
                'local_A_I','local_A_Q','local_B_I','local_B_Q','bus_I','bus_Q')
 
+def _xu2020_gate_overrides(*, working):
+    device = json.loads((ROOT / 'config/xu2020_hardware.json').read_text())
+    chi = device['chi_over_2pi_MHz']
+    kerr = device['K_s_over_2pi_MHz']
+    coherence = device['working_gate_model'] if working else device
+    t2 = coherence['T2_us'] if working else coherence['T2_star_us']
+    bus_detuning = 3.5 * (chi['s1q3'] + chi['s2q3'])
+    overrides = dict(
+        chi_local_A_MHz=chi['s1q1'], chi_local_B_MHz=chi['s2q2'],
+        chi_bus_A_MHz=chi['s1q3'], chi_bus_B_MHz=chi['s2q3'],
+        detuning_cavity_A_MHz=0.0, detuning_cavity_B_MHz=0.0,
+        detuning_local_A_MHz=0.0, detuning_local_B_MHz=0.0,
+        detuning_bus_MHz=bus_detuning,
+        Kerr_A_MHz=-kerr['S1'], Kerr_B_MHz=-kerr['S2'], cross_Kerr_MHz=-chi['s1s2'],
+        exchange_MHz=0.0, thermal_occupation=0.0,
+        cavity_A_number_dephasing_per_us=0.0, cavity_B_number_dephasing_per_us=0.0,
+    )
+    for mode, name in device['mapping'].items():
+        overrides[f'T1_{name}_us'] = coherence['T1_us'][mode]
+        if mode.startswith('Q'):
+            overrides[f'T2_{name}_us'] = t2[mode]
+    overrides['provenance'] = {
+        'device': 'Xu et al. (2020), Tables S1 and S2, DOI 10.1103/PhysRevLett.124.120501',
+        'frame': 'Resonant local carriers; Q3 carrier centered on the logical spectrum',
+        'noise': (
+            'Working lifetimes; zero-temperature baths' if working else
+            'Xu lifetimes with Ramsey T2* used as effective Markovian T2; zero-temperature baths'
+        ),
+        'controls': 'Nov17 numerical drive bounds; Xu waveform calibration not supplied here',
+    }
+    return overrides
+
+def xu2020_gate_overrides():
+    """Project Xu et al. Eq. S1 onto the storage and g/e gate model with Xu's lifetimes."""
+    return _xu2020_gate_overrides(working=False)
+
+def working_gate_overrides():
+    """Use Xu's Hamiltonian parameters and the working simulation lifetimes."""
+    return _xu2020_gate_overrides(working=True)
+
 def parameters(override=None):
     if override and set(override)-set(DEFAULT_CONFIG):
         raise ValueError(f'Unknown model parameters: {sorted(set(override)-set(DEFAULT_CONFIG))}')

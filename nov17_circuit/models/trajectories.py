@@ -112,6 +112,17 @@ def simulate(rows,durations,tar,N=DEFAULT_CONFIG['default_cavity_cutoff'],sample
     h0=torch.tensor(h0,device=dev,dtype=torch.complex64);hc=torch.tensor(hc,device=dev,dtype=torch.complex64)
     L,rate,jump_names=jumps(N,dev,parameters)
     if noise:h0=h0-.5j*torch.diag(rate.sum(dim=0)).to(torch.complex64)
+    step_config = config
+    cross_diagonal = None
+    if factorized and config['cross_Kerr_MHz']:
+        photons = torch.arange(N, device=dev, dtype=h0.real.dtype)
+        product = photons[:, None] * photons[None, :]
+        cross_diagonal = (
+            2*np.pi*config['cross_Kerr_MHz']
+            * product.reshape(1,1,N,1,N).expand(2,2,N,2,N).reshape(-1)
+        )
+        h0.diagonal().sub_(cross_diagonal)
+        step_config = {**config, 'cross_Kerr_MHz': 0.}
     index=torch.tensor([a*(2*N)+b for a in range(8) for b in range(8)],device=dev)
     if physical_inputs is not None:
         alpha = None
@@ -140,7 +151,13 @@ def simulate(rows,durations,tar,N=DEFAULT_CONFIG['default_cavity_cutoff'],sample
             if factorized:
                 key = (tuple(row),dt)
                 if key not in factorized_steps:
-                    factorized_steps[key] = factorized_step(h0,hc,row,dt,N,config)
+                    step = factorized_step(h0,hc,row,dt,N,step_config)
+                    if cross_diagonal is None:
+                        factorized_steps[key] = step
+                    else:
+                        half = torch.exp(-.5j*dt*cross_diagonal)[:, None]
+                        # Symmetric splitting is exact when photon numbers are fixed.
+                        factorized_steps[key] = lambda psi, step=step, half=half: half * step(half * psi)
                 apply = factorized_steps[key]
             else:
                 H=h0+torch.einsum('c,cij->ij',torch.tensor(row,device=dev,dtype=torch.complex64),hc)

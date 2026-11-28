@@ -29,6 +29,21 @@ class TrajectoryValidationTests(unittest.TestCase):
             actual = factorized_step(h0, hc, row, dt, n, config)(psi)
             torch.testing.assert_close(actual, target, rtol=5e-10, atol=5e-10)
 
+    def test_cross_kerr_split_matches_dense_replay(self):
+        rows = np.zeros((3,10))
+        rows[0, [0, 2]] = [.2, -.15]
+        rows[1, [8, 9]] = [.3, .2]
+        rows[2, [4, 6]] = [-.2, .1]
+        durations = [.015, .02, .025]
+        initial = np.ones(64, complex)/8
+        snapshots = []
+        for factorized in (False, True):
+            simulate(rows, durations, None, N=8, samples=1, dt_max=.005,
+                     noise=False, device='cpu', initial=initial, desired=initial,
+                     parameters={'cross_Kerr_MHz': -.004}, factorized=factorized,
+                     output=lambda _, psi: snapshots.append(psi))
+        torch.testing.assert_close(snapshots[0], snapshots[1], rtol=3e-5, atol=3e-6)
+
     def test_invalid_inputs_fail_before_device_allocation(self):
         rows=np.zeros((2,10));durations=np.ones(2)*.01;tar={'U':np.eye(64)}
         bad=[dict(durations=[.01]),dict(durations=[0,.01]),dict(dt_max=0),dict(samples=0),dict(N=7),dict(rows=rows+1j),dict(initial=np.ones(64)),dict(tar={'U':np.zeros((64,64))})]

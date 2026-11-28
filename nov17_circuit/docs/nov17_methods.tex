@@ -17,21 +17,25 @@ transmon. Each cavity encodes three binary spins, giving six encoded spins
 and three auxiliary physical qubits. The specification fixes operator,
 rotating-frame, drive-amplitude, and dephasing conventions so that
 density-matrix and quantum-trajectory calculations use the same generator.
-Numerical parameters are an illustrative baseline; only the cavity lifetime
-was supplied as a device value. This methods note is a model specification,
-not an experimental characterization or a published journal article.
+The hardware reference uses the measured device of Xu \emph{et al.}
+The saved Nov17 simulations use an earlier illustrative parameter set.
+We give both sets in the same notation and state which model was used for
+the saved results.
 \end{abstract}
 \maketitle
 
 \section{Methods}
 \subsection{Architecture, Hilbert space, and encoding}
 
-The device contains two bosonic storage modes, labeled $A$ and $B$, local
-control transmons $q_A$ and $q_B$, and a transmon $q_b$ dispersively coupled
-to both modes. Figure~\ref{fig:architecture} shows the retained coupling
-graph. We approximate each transmon by $\{\ket{g},\ket{e}\}$ and write
-$a_j$ for the cavity annihilation operator and $n_j=a_j^\dagger a_j$ for
-photon number. We use the quantum-optics Pauli convention
+We use the device labels of Xu \emph{et al.}\cite{Xu2020}
+The storage cavities $S_1,S_2$ correspond to Nov17's $A,B$,
+the local transmons $Q_1,Q_2$ to $q_A,q_B$, and the shared
+transmon $Q_3$ to $q_b$. Their readout resonators are $R_1,R_2,R_3$.
+Let $a_{si}$ and $a_{ri}$ annihilate photons in $S_i$ and $R_i$,
+respectively, with $n_{si}=a_{si}^{\dagger}a_{si}$ and
+$n_{ri}=a_{ri}^{\dagger}a_{ri}$. The transmon excitation projector is
+$P_i=\ket{e_i}\bra{e_i}$ in the $g/e$ approximation of their Eq.~(S1).
+For the Pauli forms used in noise and control expressions, we define
 \begin{align}
  \sigma_r^z&=\ket{e_r}\bra{e_r}-\ket{g_r}\bra{g_r},\\
  \sigma_r^-&=\ket{g_r}\bra{e_r},\qquad
@@ -49,28 +53,27 @@ All physical transmons are initialized in $g$.
 \centering
 \setlength{\unitlength}{1pt}
 \begin{picture}(235,104)
-\put(34,76){\oval(57,25)}\put(13,73){$q_A$ (local)}
-\put(199,76){\oval(57,25)}\put(179,73){$q_B$ (local)}
-\put(34,24){\oval(63,27)}\put(12,21){Cavity $A$}
-\put(199,24){\oval(63,27)}\put(178,21){Cavity $B$}
-\put(116,24){\oval(49,27)}\put(100,21){Bus $q_b$}
-\put(34,38){\line(0,1){25}}\put(42,48){$\chi_A$}
-\put(199,38){\line(0,1){25}}\put(207,48){$\chi_B$}
-\put(66,24){\line(1,0){25}}\put(69,35){$\chi_{bA}$}
-\put(141,24){\line(1,0){26}}\put(143,35){$\chi_{bB}$}
+\put(34,76){\oval(57,25)}\put(13,73){$Q_1$ (local)}
+\put(199,76){\oval(57,25)}\put(179,73){$Q_2$ (local)}
+\put(34,24){\oval(63,27)}\put(12,21){Storage $S_1$}
+\put(199,24){\oval(63,27)}\put(178,21){Storage $S_2$}
+\put(116,24){\oval(49,27)}\put(100,21){Bus $Q_3$}
+\put(34,38){\line(0,1){25}}\put(42,48){$\chi_{s1q1}$}
+\put(199,38){\line(0,1){25}}\put(174,48){$\chi_{s2q2}$}
+\put(66,24){\line(1,0){25}}\put(66,42){$\chi_{s1q3}$}
+\put(141,24){\line(1,0){26}}\put(140,42){$\chi_{s2q3}$}
 \end{picture}
 \caption{Retained dispersive couplings. The two cavities encode six logical
-spins in total. The three transmons are auxiliary physical qubits; the bus
-is shared, whereas each local transmon addresses one cavity. No direct
-cavity--cavity exchange or cross-Kerr is included in the baseline.}
+spins in total. The shared transmon addresses both storage modes. Readout
+resonators and the storage cross-Kerr are described in the text.}
 \label{fig:architecture}
 \end{figure}
 
 For cavity cutoffs $N_A$ and $N_B$, the numerical tensor ordering is
 \begin{align}
- \mathcal H={}&\mathbb C_{q_b}^{2}\otimes\mathbb C_{q_A}^{2}
- \otimes\mathbb C_{c_A}^{N_A}\otimes\mathbb C_{q_B}^{2}
- \otimes\mathbb C_{c_B}^{N_B},\\
+ \mathcal H={}&\mathbb C_{Q_3}^{2}\otimes\mathbb C_{Q_1}^{2}
+ \otimes\mathbb C_{S_1}^{N_A}\otimes\mathbb C_{Q_2}^{2}
+ \otimes\mathbb C_{S_2}^{N_B},\\
  d={}&8N_A N_B.
 \end{align}
 The logical subspace of each cavity uses Fock levels $0$--$7$, with
@@ -80,178 +83,134 @@ least-significant-to-most-significant-bit order. The encoded space thus has
 dimension $8^2=64$. Simulations allow excursions beyond it; projection at
 analysis time is not accompanied by renormalization or postselection.
 
-\subsection{Dispersive Hamiltonian and control fields}
+\subsection{Device Hamiltonian in Xu's notation}
 
-Dispersive cavity--transmon descriptions and microwave control of bosonic
-modes are standard in circuit QED.\cite{Blais2021} A particularly relevant
-experimental precedent is the two-cavity/shared-transmon Hamiltonian in
-Eq.~(3) of Wang \emph{et al.},\cite{Wang2016} which also retains a third
-transmon level. We retain only its $g/e$ structure and add a local
-dispersive control transmon for each cavity. This is a modeling extension;
-the cited experiment does not implement our full five-component graph or
-the Nov17 encoded-spin ansatz.
-
-Let $h=H_{\mathrm{sys}}/\hbar$ denote an angular-frequency Hamiltonian.
-After transforming to the cavity and transmon drive frames and making a
-rotating-wave approximation, we use
-\begin{equation}
- \boxed{\begin{aligned}
- h(t)={}&\sum_{j=A,B}\widetilde\Delta_{c,j}n_j
-       +\sum_{r=A,B,b}\frac{\Delta_{q,r}}2\sigma_r^z\\
- &-\frac12\sum_{r,j}\chi_{rj}n_j\sigma_r^z\\
- &+\sum_{j=A,B}[\epsilon_j a_j^\dagger+\epsilon_j^*a_j]\\
- &+\sum_{r=A,B,b}[\Omega_r\sigma_r^++\Omega_r^*\sigma_r^-]
-       +h_{\mathrm{res}} .
- \end{aligned}}
- \label{eq:system}
-\end{equation}
-This is the total effective Hamiltonian for all three transmons and both
-cavities; the envelopes depend on time. Its coupling matrix (rows
-$q_A,q_B,q_b$; columns $A,B$) is
-\begin{equation}
- (\chi_{rj})=\begin{pmatrix}
- \chi_A&0\\0&\chi_B\\\chi_{bA}&\chi_{bB}
- \end{pmatrix}.
-\end{equation}
-We write $h=h_0+h_{\mathrm d}+h_{\mathrm{res}}$ to separate the fixed
-couplings from the applied drives.
-The baseline drift is explicitly
+In angular-frequency units, Xu \emph{et al.} write the static lab-frame
+Hamiltonian as Eq.~(S1) of their supplement:\cite{Xu2020}
 \begin{align}
- h_0={}&\sum_{j=A,B}\widetilde\Delta_{c,j}n_j
-       +\frac12\sum_{r=A,B,b}\Delta_{q,r}\sigma_r^z\nonumber\\
-     &-\frac{\chi_A}{2}n_A\sigma_A^z
-      -\frac{\chi_B}{2}n_B\sigma_B^z\nonumber\\
-     &-\frac12(\chi_{bA}n_A+\chi_{bB}n_B)\sigma_b^z .
- \label{eq:drift}
+ h_{\rm Xu}={}&
+ \sum_{i=1}^{2}\omega_{si}n_{si}+\sum_{i=1}^{3}\omega_{qi}P_i
+ \nonumber\\
+ &-\chi_{s1q1}n_{s1}P_1-\chi_{s2q2}n_{s2}P_2\nonumber\\
+ &-(\chi_{s1q3}n_{s1}+\chi_{s2q3}n_{s2})P_3\nonumber\\
+ &-\sum_{i=1}^{2}\frac{K_{si}}{2}n_{si}(n_{si}-1)
+ -\chi_{s1s2}n_{s1}n_{s2}\nonumber\\
+ &+\sum_{i=1}^{3}(\omega_{ri}n_{ri}-\chi_{rqi}n_{ri}P_i).
+ \label{eq:xu}
 \end{align}
-The detunings in the simulation configuration refer to the cavity
-frequencies with all transmons in $g$. In Pauli notation this requires
-\begin{equation}
- \widetilde\Delta_{c,j}=\Delta_{c,j}-\frac12\sum_r\chi_{rj}.
- \label{eq:cavityshift}
-\end{equation}
-Here $\Delta_{c,j}$ and $\Delta_{q,r}$ are the configured mode-minus-drive
-angular detunings. We omit only the global scalar
-$\frac12\sum_r\Delta_{q,r}$ from $H/\hbar$; this does not affect any
-observable or the master equation. Equation~\eqref{eq:cavityshift} must
-be retained: a photon-number-dependent frequency shift is not a global
-energy offset. The $1/2$ in the coupling makes $\chi_{rj}$ the full
-transmon transition shift per photon. This is the usual Pauli dispersive
-form, with our explicitly negative shift convention.\cite{Blais2021}
+All $h$ operators denote $H/\hbar$. The positive values of $K_{si}$ and
+$\chi_{s1s2}$ in their Table S1 therefore enter with explicit minus signs.
 
-The complex drive envelopes are $\epsilon_j=\epsilon_{jI}+i\epsilon_{jQ}$
-and $\Omega_r=\Omega_{rI}+i\Omega_{rQ}$. We write
+For gate evolution with the readout modes in vacuum, set $n_{ri}=0$.
+In the rotating frames, replace $\omega_{si},\omega_{qi}$ in the
+remaining terms by mode-minus-carrier detunings $\Delta_{si},\Delta_{qi}$.
+With applied microwave drives, the model is
 \begin{align}
- h_{\mathrm d}(t)={}&\sum_{j=A,B}
-       [\epsilon_j(t)a_j^\dagger+\epsilon_j^*(t)a_j]\nonumber\\
- &+\sum_{r=A,B,b}
-       [\Omega_r(t)\sigma_r^++\Omega_r^*(t)\sigma_r^-].
+ h(t)={}&\left.h_{\rm Xu}\right|_{n_{ri}=0,\;
+             \omega_{si}\to\Delta_{si},\;\omega_{qi}\to\Delta_{qi}}
+         +h_{\rm d}(t),\label{eq:system}\\
+ h_{\rm d}(t)={}&
+ \sum_{i=1}^{2}\bigl(\epsilon_{si}(t)a_{si}^{\dagger}
+                    +\epsilon_{si}^*(t)a_{si}\bigr)\nonumber\\
+ &+\sum_{i=1}^{3}\bigl(\epsilon_{qi}(t)\sigma_i^+
+                    +\epsilon_{qi}^*(t)\sigma_i^-\bigr).
  \label{eq:drives}
 \end{align}
-Equivalently, the cavity quadratures multiply $(a+a^\dagger)$ and
-$i(a^\dagger-a)$. With $\Omega_r=\Omega_{rI}+i\Omega_{rQ}$, the transmon
-drive is $\Omega_{rI}\sigma_r^x-\Omega_{rQ}\sigma_r^y$.
-The minus sign follows from the Pauli convention defined above; it
-preserves the complex envelopes and I/Q samples of the stored waveforms.
-There are ten independent real controls. A resonant constant envelope
-has angular Rabi frequency $2|\Omega_r|$, so $\Omega_r$ is half the
-complex Rabi-frequency envelope in a convention that writes the drive
-with an overall $1/2$.
+The drive envelopes follow the notation of Xu's supplemental Sec.~IV.
+For $\epsilon=\epsilon_I+i\epsilon_Q$, a cavity uses operators
+$a+a^\dagger$ and $i(a^\dagger-a)$. In our Pauli convention a transmon
+uses $\epsilon_I\sigma^x-\epsilon_Q\sigma^y$. A constant resonant
+transmon drive gives angular Rabi frequency $2|\epsilon_{qi}|$.
+The five complex envelopes give ten real controls. The solver also
+allows an optional exchange term, set to zero for Eq.~\eqref{eq:system}.
+Its signed Kerr inputs are $-K_{s1}$, $-K_{s2}$, and $-\chi_{s1s2}$.
 
-For later residual-coupling studies, the implementation also permits
-\begin{align}
- h_{\mathrm{res}}={}&\sum_{j=A,B}\frac{K_j}{2}n_j(n_j-1)
-       +K_{AB}n_A n_B\nonumber\\
- &+J_{AB}(a_A^\dagger a_B+a_A a_B^\dagger).
- \label{eq:residual}
-\end{align}
-All coefficients in Eq.~\eqref{eq:residual} are zero in the reported
-baseline. Their signs follow the equation as written. They are optional
-calibration parameters, not measured zeros. In particular, parking the bus
-in $g$ makes its dispersive contribution cancel the corresponding
-part of Eq.~\eqref{eq:cavityshift}, but does not in general
-eliminate higher-order interactions of a real device. Independent local
-control is exact only in the ideal retained graph with negligible residuals.
+To translate a result written in Pauli form, use
+$P_i=(I+\sigma_i^z)/2$. The term $-\chi_{sjqi} n_{sj}P_i$ gives
+both $-\chi_{sjqi}n_{sj}\sigma_i^z/2$ and the cavity-number term
+$-\chi_{sjqi}n_{sj}/2$. The latter changes the cavity detuning and
+is retained. When $Q_3$ is in $g$, its projector term vanishes.
+The storage cross-Kerr remains active.
+
+\subsection{Measured parameters and working frames}
+
+The working Hamiltonian uses the measured dispersive and Kerr
+coefficients from Xu's Table S1. Table~\ref{tab:xudevice} gives the
+measured device data for reference. The coefficients are
+\begin{align*}
+ (\chi_{s1q1},\chi_{s2q2})/(2\pi)&=(1.599,2.670)\ {\rm MHz},\\
+ (\chi_{s1q3},\chi_{s2q3})/(2\pi)&=(0.524,1.494)\ {\rm MHz},\\
+ (K_{s1},K_{s2},\chi_{s1s2})/(2\pi)&=(5,16,4)\ {\rm kHz},\\
+ (\chi_{rq1},\chi_{rq2},\chi_{rq3})/(2\pi)&=(2.0,2.0,1.5)\ {\rm MHz}.
+\end{align*}
+Transmon anharmonicity magnitudes divided by $2\pi$ are $252$, $207$,
+and $151$ MHz for $Q_1,Q_2,Q_3$, respectively. Xu report transmon thermal
+populations around $1$--$3\%$. The working gate model uses $T_1=600$
+$\mu$s for both storage modes and $T_1/T_2=50/30$ $\mu$s for all
+three transmons. The solver uses the $g/e$ subspace, zero-temperature
+baths, and zero explicit cavity dephasing. The comparison using Xu's
+measured lifetimes uses their measured transmon Ramsey $T_2^*$ as an
+effective Markovian $T_2$. Xu attribute much of the measured storage
+$T_2^*$ decay to thermal transmon excitation.
 
 \begin{table}[t]
-\caption{Symbols used in the system model. All detunings, dispersive shifts,
-and drive coefficients in $h$ are angular frequencies.}
-\label{tab:symbols}
+\caption{Xu's measured frequencies and lifetimes (Tables S1 and S2 of
+Ref.~\onlinecite{Xu2020}). All lifetimes are in $\mu$s.}
+\label{tab:xudevice}
 \begin{ruledtabular}
-\begin{tabular}{p{0.23\columnwidth}p{0.68\columnwidth}}
-$a_j,n_j$ & Cavity ladder and number operators, $j=A,B$.\\
-$q_A,q_B,q_b$ & Local control transmons and shared bus.\\
-$\sigma_r^z$ & Transmon Pauli operator; $g:-1$, $e:+1$.\\
-$\sigma_r^\pm$ & Transmon raising/lowering operators.\\
-$\Delta_{c,j},\Delta_{q,r}$ & Configured drive-frame detunings.\\
-$\widetilde\Delta_{c,j}$ & Pauli-form cavity detuning, Eq.~\eqref{eq:cavityshift}.\\
-$\chi_A,\chi_B$ & Local dispersive shifts.\\
-$\chi_{bA},\chi_{bB}$ & Shared-bus dispersive shifts.\\
-$\epsilon_j,\Omega_r$ & Complex cavity and transmon drives.\\
-$K_j,K_{AB},J_{AB}$ & Optional self-Kerr, cross-Kerr, and exchange.\\
-$\kappa_j,\gamma_{1r},\gamma_{\phi r}$ & Photon-loss, relaxation, and pure-dephasing rates.\\
+\begin{tabular}{lrrrr}
+Mode & $\omega/(2\pi)$ (GHz) & $T_1$ & $T_2^*$ & $T_{2,\rm echo}$\\ \hline
+$S_1$ & 6.594 & 480 & 559 & ---\\
+$S_2$ & 6.050 & 692 & 312 & ---\\
+$Q_1$ & 6.038 & 35 & 25 & 56\\
+$Q_2$ & 5.170 & 20 & 12 & 20\\
+$Q_3$ & 5.560 & 25 & 25 & 30\\
+$R_1$ & 8.892 & 0.058 & --- & ---\\
+$R_2$ & 8.800 & 0.055 & --- & ---\\
+$R_3$ & 9.032 & 0.086 & --- & ---\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\subsection{Numerical baseline and spectral selectivity}
-
-We use time in microseconds. Quoted frequencies in MHz are cycles per
-microsecond and are multiplied by $2\pi$ in $h$. In contrast, dissipative
-rates $1/T$ are used directly in $\mu\mathrm{s}^{-1}$, without $2\pi$.
-The baseline values are collected in Table~\ref{tab:parameters}. For the
-configured zero local and cavity detunings, the Pauli-form cavity
-coefficients are $\widetilde\Delta_{c,A}/(2\pi)=-1$ MHz and
-$\widetilde\Delta_{c,B}/(2\pi)=-1.15$ MHz. Thus
-\begin{align}
- \frac{h_0}{2\pi\,\mathrm{MHz}}={}&-n_A-1.15n_B
-       -\frac{\ChiLA}{2}n_A\sigma_A^z
-       -\frac{\ChiLB}{2}n_B\sigma_B^z\nonumber\\
- &+\frac12(\DeltaBus-\ChiBA\,n_A-\ChiBB\,n_B)\sigma_b^z .
- \label{eq:numerical}
-\end{align}
-This differs from the stored Hamiltonian matrix only by the omitted
-global scalar $\Delta_{q,b}/2$.
-
-The bus detuning is chosen so that its carrier lies at the center of the
-logical joint-number manifold. Its conditional transition detuning is
-$\Delta_{q,b}-\chi_{bA}n_A-\chi_{bB}n_B$. At the assumed unequal shifts,
-the 64 logical pairs are distinct, with minimum separation $0.1$ MHz.
-Equal shifts would instead leave many pairs spectrally degenerate; an
-undriven bus in either energy eigenstate supplies separated frequency
-shifts, rather than an arbitrary joint phase.
-
-The shift values, coherence times, and ideal connectivity used here are
-assumptions; the references do not establish them for this device.
+For the Xu-based Nov17 model, choose zero local and storage detunings
+and $\Delta_{q3}/(2\pi)=7.063$ MHz. This is a Nov17 carrier choice,
+$3.5(\chi_{s1q3}+\chi_{s2q3})/(2\pi)$, which centers the 64-state
+linear dispersive spectrum. Its minimum adjacent spacing is $78$ kHz,
+from $3\chi_{s1q3}-\chi_{s2q3}$. Static Kerr shifts the cavity energies
+and hence their phases. It is common to the $g/e$ states of $Q_3$
+at fixed photon numbers and cancels in that transition frequency.
+For comparison, the saved waveforms used $1.0/1.3$ MHz bus shifts
+and a centered offset of $8.05$ MHz, giving a $100$ kHz minimum spacing.
+Quoted MHz are cycles per microsecond and are multiplied by $2\pi$
+in $h$. Dissipative rates $1/T$ are used directly in $\mu{\rm s}^{-1}$.
 
 \subsection{Which terms implement each operation?}
 
 \paragraph{Joint two-cavity SNAP.}
-Heeres \emph{et al.}\cite{Heeres2015} use a dispersive shift to resolve
-Fock-number-conditioned transmon transitions and a transmon drive to
-imprint selected phases, with the transmon returned to $g$. Their
-Eq.~(1) writes the dispersive term with $\ket e\bra e$ and a signed
-shift. Substituting $\ket e\bra e=(I+\sigma^z)/2$ gives the same Pauli
-structure used here, with the associated cavity-frequency shift and
-our chosen sign of $\chi$. Their experiment controls one storage mode
-(the other resonator is for readout); our joint phase gate is a two-storage-mode
-extension, using the shared dispersive structure of Ref.~\onlinecite{Wang2016}.
+Heeres \emph{et al.}\cite{Heeres2015} demonstrated number-selective
+phases in a single storage mode. Xu \emph{et al.}\cite{Xu2020} used
+$Q_3$ as the shared control for a two-cavity SNAP. Their binomial-code
+CZ used a nine-tone selective pulse. Nov17 targets the joint phases on
+all 64 logical Fock pairs with one optimized bus waveform.
+An earlier experiment by Wang \emph{et al.}\cite{Wang2016} also used
+a shared transmon to control two storage cavities.
 
-During the joint gate only the bus drive is applied:
-$\epsilon_A=\epsilon_B=\Omega_A=\Omega_B=0$, $\Omega_b(t)\ne0$.
-With both local transmons in $g$, the ideal Hamiltonian decomposes into
-independent blocks labeled by $(n,m)$:
+With the local transmons in $g$ and only $\epsilon_{q3}$ applied, the
+Hamiltonian splits into independent blocks labeled by the photon
+numbers $n,m$ of $S_1,S_2$:
 \begin{align}
- h_b^{(n,m)}(t)={}&-\frac{\chi_{bA}n+\chi_{bB}m}{2}I
-                     +\frac{\delta_{nm}}2\sigma_b^z\nonumber\\
-                 &+\Omega_b(t)\sigma_b^++\Omega_b^*(t)\sigma_b^-,\\
- \delta_{nm}={}&\Delta_{q,b}-\chi_{bA}n-\chi_{bB}m.
- \label{eq:busblock}
+ h^{(n,m)}_{q3}(t)={}&
+ E_{nm}I+\delta_{nm}P_3\nonumber\\
+ &+\epsilon_{q3}(t)\sigma_3^+
+  +\epsilon_{q3}^*(t)\sigma_3^-,\\
+ \delta_{nm}={}&\Delta_{q3}-\chi_{s1q3}n-\chi_{s2q3}m,\label{eq:busblock}\\
+ E_{nm}={}&\Delta_{s1}n+\Delta_{s2}m-\chi_{s1s2}nm\nonumber\\
+ &-\frac{K_{s1}}{2}n(n-1)-\frac{K_{s2}}{2}m(m-1).
 \end{align}
-Here the configured cavity detunings and residuals are zero; constant
-spectator-transmon energies have been omitted. Although the first term
-is proportional to the identity within one bus block, its coefficient
-depends on $(n,m)$ and must be retained when computing cavity phases.
+Here $E_{nm}$ is an angular frequency. The scalar contributes the
+cavity phase $e^{-iE_{nm}T}$. To target $e^{-i\Phi_{nm}}$ in the full
+block, the driven transmon part must return to $g$ with phase
+$e^{-i(\Phi_{nm}-E_{nm}T)}$. The saved pulse search used $E_{nm}=0$.
 The same
 waveform must steer every block to
 \begin{equation}
@@ -270,8 +229,8 @@ phase. A phase table with genuinely nonseparable entries can entangle
 the cavities. Our stored pulses use optimal control of the bus I/Q
 envelopes to approximate Eq.~\eqref{eq:jointsnap}; they are not a literal
 sequence of ideal spectrally isolated geometric SNAP pulses.
-The small $0.1$-MHz minimum splitting makes finite-duration selectivity a
-control problem, not a guarantee from unequal shifts alone.
+The smallest splittings make finite-duration selectivity a control
+constraint in both parameter sets.
 
 Zhang \emph{et al.}\cite{Zhang2019} (arXiv:1808.07960) treat bichromatically driven, weakly anharmonic
 transmons and engineered bilinear mode coupling, including
@@ -283,17 +242,21 @@ our SNAP. Their analysis also shows why strong-drive dissipation can
 require a richer model than constant bare lifetimes.
 
 \paragraph{Local GRAPE for preparation or a Hadamard.}
-Park the bus in $g$ and set $\Omega_b=0$. With baseline residuals zero,
-the two local controls act in parallel under
+With $Q_3$ parked in $g$, the individual subsystem for $S_i,Q_i$ is
 \begin{align}
- h_j(t)={}&(\Delta_{c,j}-\chi_j/2)n_j
-             +\frac{\Delta_{q,j}}2\sigma_j^z\nonumber\\
- &-\frac{\chi_j}{2}n_j\sigma_j^z\nonumber\\
- &+\epsilon_j(t)a_j^\dagger+\epsilon_j^*(t)a_j\nonumber\\
- &+\Omega_j(t)\sigma_j^++\Omega_j^*(t)\sigma_j^-,
- \quad j=A,B.
+ h_i(t)={}&\Delta_{si} n_{si}
+          +(\Delta_{qi}-\chi_{siqi} n_{si})P_i\nonumber\\
+ &-\frac{K_{si}}2 n_{si}(n_{si}-1)
+  +\epsilon_{si}(t)a_{si}^{\dagger}+\epsilon_{si}^*(t)a_{si}\nonumber\\
+ &+\epsilon_{qi}(t)\sigma_i^++\epsilon_{qi}^*(t)\sigma_i^-,
+ \quad i=1,2 .
  \label{eq:localgrape}
 \end{align}
+The full model also retains $-\chi_{s1s2}n_{s1}n_{s2}$.
+When both cavities are driven, this term can affect their joint
+evolution even if the bus remains in $g$. The saved local waveforms
+were synthesized independently of this term with identical 1 MHz
+local shifts and zero self-Kerr.
 GRAPE optimizes the four real drive quadratures per cavity; it is an
 optimization method, not another interaction term. The cavity drive
 mixes Fock populations, while the local transmon and its dispersive
@@ -307,24 +270,25 @@ The coherent Hadamard target is stronger:
 $U_j(T)\ket{g,n}\simeq\ket g H^{\otimes3}\ket n$ for every logical
 input $n$. Thus the shorter vacuum-to-plus preparation pulse need not
 implement a general Hadamard. During local diagonal-shell SNAP, set
-$\epsilon_j=0$ and shape $\Omega_j$ using the same local dispersive term.
+$\epsilon_{si}=0$ and shape $\epsilon_{qi}$ using the same local dispersive term.
 The drift couplings remain present in all stages; the schedule changes
 which drives are applied. Full noisy replay retains the whole
 Hamiltonian even if an auxiliary leaves $g$.
 
 \begin{table}[t]
-\caption{Current simulation baseline. Only the cavity lifetime was
-user-supplied. All other values are illustrative, not fitted device data.}
+\caption{Historical Nov17 simulation settings used by the saved pulse
+bank and numerical results. The cavity lifetime was user supplied.
+Table~\ref{tab:xudevice} specifies the separate Xu hardware reference.}
 \label{tab:parameters}
 \begin{ruledtabular}
 \begin{tabular}{ll}
 Parameter & Value\\ \hline
-$\chi_A/(2\pi),\chi_B/(2\pi)$ & $\ChiLA,\ChiLB$ MHz\\
-$\chi_{bA}/(2\pi),\chi_{bB}/(2\pi)$ & $\ChiBA,\ChiBB$ MHz\\
-$\Delta_{q,b}/(2\pi)$ & $\DeltaBus$ MHz\\
+$\chi_{s1q1}/(2\pi),\chi_{s2q2}/(2\pi)$ & $\ChiLA,\ChiLB$ MHz\\
+$\chi_{s1q3}/(2\pi),\chi_{s2q3}/(2\pi)$ & $\ChiBA,\ChiBB$ MHz\\
+$\Delta_{q3}/(2\pi)$ & $\DeltaBus$ MHz\\
 Other configured detunings & $0$\\
-$|\epsilon_{jI,Q}|/(2\pi)$ bound & $\CavBound$ MHz\\
-$|\Omega_{rI,Q}|/(2\pi)$ bound & $\QBound$ MHz\\
+$|\epsilon_{si,I/Q}|/(2\pi)$ bound & $\CavBound$ MHz\\
+$|\epsilon_{qi,I/Q}|/(2\pi)$ bound & $\QBound$ MHz\\
 Cavity $T_1$ & $\CavityLife\,\mu\mathrm{s}$\\
 Each transmon $T_1,T_2$ & $\QOne,\QTwo\,\mu\mathrm{s}$\\
 Kerr, exchange, thermal population & $0$ in baseline\\
@@ -340,8 +304,8 @@ We assume independent, zero-temperature Markovian baths. The density
 operator of both cavities and all three transmons obeys\cite{Lindblad1976}
 \begin{align}
  \dot\rho={}&-i[h(t),\rho]
-       +\sum_{j=A,B}\kappa_j\Diss{a_j}\rho\nonumber\\
- &+\sum_{r=A,B,b}\left[
+       +\sum_{i=1}^{2}\kappa_{si}\Diss{a_{si}}\rho\nonumber\\
+ &+\sum_{r=1}^{3}\left[
        \gamma_{1r}\Diss{\sigma_r^-}\rho
        +\frac{\gamma_{\phi r}}{2}\Diss{\sigma_r^z}\rho
        \right],
@@ -354,16 +318,16 @@ For each transmon, measured energy and coherence lifetimes would give
  \gamma_{\phi r}=\frac1{T_{2r}}-\frac1{2T_{1r}}\geq0.
  \label{eq:rates}
 \end{equation}
-Thus $T_2$ is not the pure-dephasing time. In the baseline,
+Thus $T_2$ is not the pure-dephasing time. In the historical simulation,
 \begin{align}
- \kappa_j&=1/600=0.00166667\;\mu\mathrm{s}^{-1},\\
+ \kappa_{si}&=1/600=0.00166667\;\mu\mathrm{s}^{-1},\\
  \gamma_{1r}&=0.0200000\;\mu\mathrm{s}^{-1},\\
  \gamma_{\phi r}&=0.0233333\;\mu\mathrm{s}^{-1},\\
  T_{\phi r}&=42.8571\;\mu\mathrm{s}.
 \end{align}
 The implementation uses eight collapse operators,
 \begin{align}
- L_{c,j}&=\sqrt{\kappa_j}\,a_j,\\
+ L_{si}&=\sqrt{\kappa_{si}}\,a_{si},\\
  L_{1,r}&=\sqrt{\gamma_{1r}}\,\sigma_r^-,\\
  L_{\phi,r}&=\sqrt{\gamma_{\phi r}/2}\,\sigma_r^z .
  \label{eq:collapse}
@@ -377,7 +341,7 @@ dissipator. The displayed Pauli convention is therefore physically
 equivalent to the retained numerical noise model.
 
 Here cavity $T_1$ is the photon-number energy lifetime, so
-$\langle n_j(t)\rangle=e^{-\kappa_jt}\langle n_j(0)\rangle$.
+$\langle n_{si}(t)\rangle=e^{-\kappa_{si}t}\langle n_{si}(0)\rangle$.
 The first photon-loss waiting time in $\ket n$ is $T_1/n$, rather than a
 state-independent encoded-spin lifetime. It is $85.7\,\mu\mathrm{s}$ for
 $\ket7$ and $42.9\,\mu\mathrm{s}$ for $\ket{7,7}$ at equal cavity
@@ -385,12 +349,12 @@ lifetimes. Excursions above the logical levels during control must also
 be included when assessing loss exposure.
 
 Cavity number dephasing is zero in the baseline. It can be added as
-$\eta_j\Diss{n_j}\rho$, corresponding to
-$L_{n,j}=\sqrt{\eta_j}\,n_j$ and off-diagonal Fock decay
-$\exp[-\eta_j(n-m)^2t/2]$.
+$\eta_i\Diss{n_{si}}\rho$, corresponding to
+$L_{n,i}=\sqrt{\eta_i}\,n_{si}$ and off-diagonal Fock decay
+$\exp[-\eta_i(n-m)^2t/2]$.
 Finite-temperature excitation, correlated baths, higher transmon levels,
 drive-dependent noise, and detector/reset errors are not inferred from
-the supplied lifetimes and are not included in Eq.~\eqref{eq:lindblad}.
+lifetime measurements and are not included in Eq.~\eqref{eq:lindblad}.
 
 \subsection{Nov17 pulse scheduling and the simulated spin model}
 
@@ -534,7 +498,7 @@ piecewise time-dependent $h(t)$. Initialize the two cavities in vacuum
 and all three transmons in $g$, so $\rho(0)=\ket{g,g,0,g,0}
 \bra{g,g,0,g,0}$ in our tensor order. Integrate Eq.~\eqref{eq:lindblad}
 through preparation, cost, mixer, and any readout pulse with the same
-drift and baths active throughout. The baseline noise channels are:
+drift and baths active throughout. The saved simulations used the following noise channels:
 \begin{itemize}
  \item \emph{Cavity photon loss:} energy escapes to the environment;
  each cavity uses $T_{1c}=600\,\mu\mathrm{s}$,

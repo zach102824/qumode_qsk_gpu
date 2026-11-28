@@ -1,6 +1,6 @@
 # Implementation notes (after review rounds 1 and 2)
 
-See `reviews/ROUND1.md` (verbatim Opus report) and `reviews/ROUND1_FIXLOG.md`
+See `archive/gpu_reviews/ROUND1.md` (verbatim Opus report) and `archive/gpu_reviews/ROUND1_FIXLOG.md`
 for the issue-by-issue map. CUDA has still not been executed here.
 
 ## Why CuPy
@@ -49,7 +49,7 @@ source is not proven from the result JSONs; see
 source pins, every fixture file, tolerances, device name, dtypes, and
 NumPy/SciPy/CuPy/CUDA versions. Jobs write only under this repository,
 atomically (JSON and reference NPZ), and resume only with matching
-provenance plus N/seed/L/method. `reviews/` is not part of the source pin
+provenance plus N/seed/L/method. `archive/gpu_reviews/` is not part of the source pin
 set.
 
 ## What reviewers should still stress (round 2, on the revised tree)

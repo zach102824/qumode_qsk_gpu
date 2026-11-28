@@ -1,5 +1,7 @@
 # Exact Pauli description of Nov3
 
+This archived derivation covers the earlier Nov3 circuit. The [root workflow](../../README.md) specifies Nov23 for new work.
+
 Read **[ansatz_explained.pdf](ansatz_explained.pdf)** (six pages). It derives:
 
 - The stored Z basis versus the globally Hadamard-rotated X basis, including layer order and initial state.
@@ -13,14 +15,14 @@ Read **[ansatz_explained.pdf](ansatz_explained.pdf)** (six pages). It derives:
 Run from the repository root:
 
 ```bash
-.venv/bin/python explain/verify_ansatz.py
-.venv/bin/python explain/build_pdf.py
+.venv/bin/python archive/nov3_ansatz/verify_ansatz.py
+.venv/bin/python archive/nov3_ansatz/build_pdf.py
 ```
 
 Tests require the repository's NumPy, SciPy, and Numba environment. PDF generation additionally requires Matplotlib. On the authoring machine an existing Matplotlib installation was reused without changing the project environment:
 
 ```bash
-PYTHONPATH=/tmp/qsk_observables_plot_deps .venv/bin/python explain/build_pdf.py
+PYTHONPATH=/tmp/qsk_observables_plot_deps .venv/bin/python archive/nov3_ansatz/build_pdf.py
 ```
 
 The `/tmp` path is machine-specific; elsewhere install Matplotlib into your chosen environment and use the ordinary command. `verification_results.json` records measured errors, cases, tolerance, and hashes of the tested source files. Rerun verification before rebuilding the PDF after source changes. `build_pdf.py` contains the editable document source and creates two PNG layout previews.

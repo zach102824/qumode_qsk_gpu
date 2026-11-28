@@ -1,4 +1,5 @@
 """Paired per-instance QAOA BFGS with one shared gamma or independent gammas."""
+import argparse
 import csv
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -8,9 +9,7 @@ from production import DEFAULT, DEPTHS, cpu, load_ref, minimize, np, runtime, wo
 from production_reference import ReferenceSolver
 from qaoa_matched import EvenQAOA, prepare_sample, angles, valid_cases
 
-N = 15
 DRAW = 20261123
-OUT = DEFAULT.parent / 'qaoa_matched_transfer' / 'per_instance_tied_N15'
 
 
 def expand(v):
@@ -33,13 +32,13 @@ def solve(sim, diag, gs, start, tied):
                 iterations=int(r.nit), calls=int(r.nfev), status=int(r.status))
 
 
-def run(seeds, fits, config):
-    solver = ReferenceSolver(N)
-    sim = EvenQAOA(N, solver.xp)
+def run(n, out, seeds, fits, config):
+    solver = ReferenceSolver(n)
+    sim = EvenQAOA(n, solver.xp)
     for seed in seeds:
-        path = OUT / f'{seed}.json'
+        path = out / f'{seed}.json'
         rows = json.loads(path.read_text()) if path.exists() else {}
-        ref = load_ref(DEFAULT, N, seed)
+        ref = load_ref(DEFAULT, n, seed)
         diag, gs, cov = prepare_sample(solver, ref, config)
         for depth in DEPTHS:
             key = str(depth)
@@ -73,7 +72,7 @@ def run(seeds, fits, config):
                 f = float(sim.evaluate(theta[None], diag, gs, False)[0])
                 np.testing.assert_allclose(f, result['F'], atol=1e-10,rtol=0)
             if depth == 1:
-                model = cpu.Model(N,seed,float(ref['B']),J=ref['J'])
+                model = cpu.Model(n,seed,float(ref['B']),J=ref['J'])
                 state = model.state(np.array(tied['theta']),depth,'qaoa')
                 full_gs = np.r_[ref['gs_even'],ref['gs_even'][::-1]] / np.sqrt(2.)
                 np.testing.assert_allclose(abs(np.vdot(full_gs,state))**2,tied['F'],atol=1e-10)
@@ -81,32 +80,41 @@ def run(seeds, fits, config):
         print(f'Completed seed {seed}',flush=True)
 
 
-def main():
+def run_size(n):
+    matched = DEFAULT.parent / 'qaoa_matched_transfer'
+    out = matched / f'per_instance_tied_N{n}'
     plan = json.loads((DEFAULT/'manifest.json').read_text())
-    plan['cohorts'][str(N)]['top_up'] = json.loads((DEFAULT/'top_up_seeds.json').read_text())[str(N)]
-    pool = [s for _,s in valid_cases(DEFAULT,N,plan)]
+    plan['cohorts'][str(n)]['top_up'] = json.loads((DEFAULT/'top_up_seeds.json').read_text())[str(n)]
+    pool = [s for _,s in valid_cases(DEFAULT,n,plan)]
     seeds = np.random.default_rng(DRAW).choice(pool,20,replace=False).tolist()
-    OUT.mkdir(exist_ok=True)
-    write_json(OUT/'sample.json',dict(seed=DRAW,instances=seeds))
-    matched = OUT.parent
+    out.mkdir(exist_ok=True)
+    write_json(out/'sample.json',dict(seed=DRAW,instances=seeds))
     fits = json.loads((matched/'transfer.json').read_text())
     config = json.loads((matched/'config.json').read_text())
     with (ProcessPoolExecutor(1,mp_context=get_context('spawn'),initializer=worker_init,initargs=(0,)) as a,
           ProcessPoolExecutor(1,mp_context=get_context('spawn'),initializer=worker_init,initargs=(1,)) as b):
-        jobs = [p.submit(run,seeds[i::2],fits,config) for i,p in enumerate((a,b))]
+        jobs = [p.submit(run,n,out,seeds[i::2],fits,config) for i,p in enumerate((a,b))]
         for j in jobs:
             j.result()
     rng = np.random.default_rng(DRAW)
     draws = rng.integers(20,size=(10000,20))
-    with (OUT/'summary.csv').open('w',newline='') as dst:
+    with (out/'summary.csv').open('w',newline='') as dst:
         writer = csv.writer(dst)
         writer.writerow(['L','tied_F_pct','independent_F_pct','gain_pp','lower95','upper95','extra_starts_F_pct','median_gain_pp','gain_exceeds_1pp'])
         for depth in DEPTHS:
-            rows = [json.loads((OUT/f'{s}.json').read_text())[str(depth)] for s in seeds]
+            rows = [json.loads((out/f'{s}.json').read_text())[str(depth)] for s in seeds]
             vals = np.array([[r[k]['F'] for k in ('tied','independent','independent_extra')] for r in rows])*100
             delta = vals[:,1]-vals[:,0]
             writer.writerow([depth,*vals[:,:2].mean(axis=0),delta.mean(),*np.quantile(delta[draws].mean(axis=1),[.025,.975]),vals[:,2].mean(),np.median(delta),int((delta>1).sum())])
-    print((OUT/'summary.csv').read_text(),flush=True)
+    print((out/'summary.csv').read_text(),flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--size', type=int, nargs='+', choices=(6, 9, 12, 15, 18, 21),
+                        default=[15])
+    for n in parser.parse_args().size:
+        run_size(n)
 
 
 if __name__ == '__main__':

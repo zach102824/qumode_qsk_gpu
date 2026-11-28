@@ -23,10 +23,15 @@ def controls(N):
  Hc=np.array([np.kron(np.eye(2),a+a.T),np.kron(np.eye(2),1j*(a.T-a)),np.kron(sx,I),np.kron(sy,I)])
  return H0,Hc
 
-def grape_eval(x,T,steps,N,gradient=True,measurement=False,excited_penalty=0.,detuning_over_chi=0.,echo_after=(),target_basis=None,parity_measurement=False):
+def grape_eval(x,T,steps,N,gradient=True,measurement=False,excited_penalty=0.,detuning_over_chi=0.,echo_after=(),target_basis=None,parity_measurement=False,*,drift=None,prepare=False):
  basis=W if target_basis is None else np.asarray(target_basis)
  if basis.shape!=(D,D):raise ValueError("Expected an 8-by-8 target basis")
  H0,Hc=controls(N);dt=T/steps;v=np.eye(2*N,dtype=complex)[:,:D];target=np.zeros_like(v);target[:D]=basis
+ if drift is not None:
+  H0=drift.copy()
+ if prepare:
+  v=v[:,:1]
+  target=target[:,:1]
  H0 += detuning_over_chi*np.diag(np.r_[np.zeros(N),np.ones(N)])
  # Echo indices count completed drive bins. The ideal transmon X swaps g/e.
  echo_bins=set(echo_after)
@@ -44,7 +49,7 @@ def grape_eval(x,T,steps,N,gradient=True,measurement=False,excited_penalty=0.,de
   ops.append(u);v=u@v
  z=np.vdot(target,v)
  if not gradient:return v
- score=abs(z)**2/D**2;denom=D**2
+ denom=1 if prepare else D**2;score=abs(z)**2/denom
  if measurement:
   zr=np.sum(basis.conj()*v[:D],axis=1);score=float(np.sum(abs(zr)**2)/D);target[:D]=basis*zr[:,None];z=1.;denom=D
  if parity_measurement:

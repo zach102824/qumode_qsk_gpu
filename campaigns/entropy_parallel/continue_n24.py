@@ -1,7 +1,7 @@
 """Continue N24 cohort only after the active validation passes."""
 import json,os,time,subprocess,sys,uuid
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 VALID=ROOT/'runs/entropy_parallel_validate_N24/scan.json'
 OUT=ROOT/'runs/cpu_entropy_parallel_N24'
 def save(d):
@@ -32,7 +32,7 @@ def main():
    dest.parent.mkdir(exist_ok=True)
    save(dict(state='running',pid=os.getpid(),current_index=index,current_seed=831124000+index,completed_indices=sorted(done),target=30,attempt=str(dest)))
    with (dest.parent/(dest.name+'.log')).open('x') as log:
-    code=subprocess.call([sys.executable,str(ROOT/'entropy_parallel/scan.py'),'--N','24','--seed',str(831124000+index),'--output',str(dest)],stdout=log,stderr=subprocess.STDOUT,cwd=ROOT)
+    code=subprocess.call([sys.executable,str(ROOT/'campaigns/entropy_parallel/scan.py'),'--N','24','--seed',str(831124000+index),'--output',str(dest)],stdout=log,stderr=subprocess.STDOUT,cwd=ROOT)
    if code:
     save(dict(state='failed',index=index,returncode=code,completed_indices=sorted(done)));return code
    report=json.loads((dest/'scan.json').read_text());assert len(report['scan'])==61

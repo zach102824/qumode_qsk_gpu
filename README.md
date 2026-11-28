@@ -1,189 +1,60 @@
-# qumode_qsk_gpu
+# Nov23 circuit on Xu’s two-cavity hardware
 
-A self-contained GPU port of the quantum-SK Nov3 vs QAOA campaign. It must
-not write to, signal, or reschedule the original CPU campaign tree.
+**Start here for new circuit and hardware work.** The logical circuit is **Nov23**. The hardware reference is **Xu et al.’s measured device B**. The [Nov17 workspace](nov17_circuit/README.md) supplies the hardware model, pulse-control methods, and historical replay fixtures.
 
-**This snapshot is code plus immutable CPU fixtures. CUDA has not been
-executed in the authoring environment.** Treat every numerical claim as
-unvalidated until `scripts/run_gpu_test.py` PASSes on your GPU. Static
-analysis cannot prove CUDA correctness. Both review rounds returned
-CHANGES NEEDED; this tree was edited after review 2 and has not had a
-third review.
+This README takes precedence when an older workspace note gives a different ansatz, hardware parameter set, or run command for this project. For reproducing a saved benchmark, use its own manifest and archived inputs.
 
-## Quick start (GPU host)
+| Use | Location |
+| --- | --- |
+| Nov23 ansatz, frozen fits, and benchmark commands | [nov23/](nov23/README.md) |
+| Matched transfer results, N=9–27 and L=1–8 | [Mean fidelity and energy error](nov23/comparison_shared_qaoa/summary.csv), [paired differences](nov23/comparison_shared_qaoa/paired_differences.csv) |
+| Working hardware settings and Xu’s measured device parameters | [Hardware specification](nov17_circuit/config/xu2020_hardware.json) |
+| Hamiltonian and translations from Xu’s notation to the simulator | [Methods PDF](nov17_circuit/docs/nov17_methods.pdf) |
+| Physical controls, hardware simulation, and detector models | [nov17_circuit/](nov17_circuit/README.md) |
+| Original Nov3 vs QAOA GPU campaign and validation | [Archived GPU campaign guide](docs/LEGACY_NOV3_GPU_CAMPAIGN.md) |
 
-Do this first, before any production run.
+## Run the ideal six-spin circuit and export the hardware targets
 
-```bash
-# 1. Inspect the toolkit
-nvidia-smi
-nvcc --version   # if present
-
-# 2. Python 3.13.5 plus the pinned scientific stack
-python3 --version    # expect 3.13.5
-python3 -m pip install -r requirements.txt
-# pins: numpy==2.5.4 scipy==1.18.1 numba==0.68.0
-
-# 3. Exactly one CuPy wheel, matching the toolkit
-python3 -m pip install cupy-cuda11x   # CUDA 11.x
-python3 -m pip install cupy-cuda12x   # CUDA 12.x
-python3 -m pip install cupy-cuda13x   # CUDA 13.x (if that wheel exists for your CuPy)
-```
-
-If a wheel name is rejected, use the current CuPy install table rather than
-forcing an unmatched build. Confirm `import cupy; cupy.cuda.runtime.runtimeGetVersion()`.
-
-These pip commands were not run in the authoring environment (no CUDA here).
-
-### First tests (required)
-
-From the `qumode_qsk_gpu` root, after you have copied this folder onto the
-GPU host:
+From the repository root, use the existing `.venv`. On a fresh checkout, create it with `python3 -m venv .venv` and install the [dependencies](requirements.txt) with `.venv/bin/python -m pip install -r requirements.txt`. The export runs on CPU with the saved Nov23 transfer fit. It needs no local reference archive or GPU.
 
 ```bash
-# Syntax / import safety (also works without a GPU)
-python3 scripts/static_check.py
-python3 scripts/run_gpu_test.py --import-only
-
-# Host contracts only (no CUDA): strided β, pipeline halt, eligibility
-python3 scripts/run_gpu_test.py --host-only
-
-# Full GPU_test vs the copied N=6 and N=15 CPU fixtures
-python3 scripts/run_gpu_test.py --device-id 0
+mkdir -p runs/nov23_hardware
+.venv/bin/python nov23/export_hardware_targets.py \
+  --seed 760602000 --field 0.31 --depth 1 \
+  > runs/nov23_hardware/N6_seed760602000_L1_targets.json
 ```
 
-A PASS writes `stamps/GPU_TEST_PASS.json`, bound to:
+- The seed generates the standard six-spin SK coupling matrix $J$. Give the physical field $B$ with `--field`. The example is a saved Nov23 held-out instance.
+- The default fit is the [fidelity-trained transfer winner](nov23/comparison/winners.json). Use `--winners PATH` to select another matched-transfer winner file, such as the energy-trained fit if available locally.
+- The JSON contains the shared $8\times8$ joint cost phase table, each layer’s local shell phase vector, the gate order, the two readout branches, and the ideal energy and ground-state fidelity. Phase entries are in radians with the convention $e^{-i\phi}$. Rows and columns are $n_{S_1}$ and $n_{S_2}$, respectively.
+- This command produces **ideal targets**. A Xu-based pulse bank for those targets still needs to be compiled and validated.
 
-- SHA-256 of GPU sources, scripts, tests, protocol (including
-  `PROVENANCE_ADDENDUM.json`), docs, README, requirements, and the
-  cpu_oracle snapshot (`reviews/` is excluded)
-- SHA-256 of `GPU_test/fixtures/MANIFEST.json` **and of every fixture file**
-- SHA-256 of `GPU_test/tolerances.json`
-- the live kernel path (`raw` or `python` fallback) and `--fmad=false`
-- the CUDA device **name** and compute capability
-- dtypes `float64` / `complex128`
-- Python, NumPy, SciPy, Numba, CuPy, and CUDA runtime versions
+## Circuit order and hardware convention
 
-If the host Python/NumPy/SciPy/Numba versions are not exactly the campaign
-pins, GPU_test refuses unless you pass `--allow-version-drift` (the stamp
-and all results are then unofficial).
+1. **Initialize the device in vacuum.** Prepare $S_1,S_2$ in $\lvert0,0\rangle$ and all three transmons $Q_1,Q_2,Q_3$ in $\lvert g\rangle$. $Q_1$ controls $S_1$, $Q_2$ controls $S_2$, and $Q_3$ is the shared bus. In each cavity, the Fock level is $n=b_0+2b_1+4b_2$. The low-to-high logical bit order is $(0,2,4)$ for $S_1$ and $(1,3,5)$ for $S_2$.
+2. **Prepare the plus state once.** Compile a vacuum-to-uniform-superposition pulse for each local cavity–transmon pair. The ideal cavity target is $\lvert+\rangle^{\otimes6}=\tfrac18\sum_{n,m=0}^{7}\lvert n,m\rangle$. The preparation pulse only needs to work from vacuum. The coherent Hadamards used inside the circuit must work on all eight logical inputs of each cavity.
+3. **Apply the Nov23 cost and mixer for each layer.** The shared cost is the combination $ZZ(J)+a_2ZZ(K_2)+a_3ZZ(K_{3,\mathrm{linked}})+a_4ZZZZ(\mathrm{star})$, normalized by $s_J=\|J\|_F/\sqrt{6}$ and multiplied by the transferred cost angle. All terms are diagonal and enter the same joint Fock phase table. The gate order is **joint cost SNAP → local coherent Hadamards → local shell SNAPs → local coherent Hadamards**. The shell angles vary by layer. The last Hadamards of every interior layer are part of coherent evolution.
+4. **Branch for readout after the final shell.** For logical $X$, omit the final Hadamards and measure each cavity’s Fock number. For logical $Z$, apply the final Hadamards or a calibrated measurement basis-change pulse before Fock readout. Use these branches to estimate $E=\sum_{i<j}J_{ij}\langle Z_iZ_j\rangle-B\sum_i\langle X_i\rangle$. The ideal energy in the export uses exact statevector evaluation.
 
-If you change code, fixtures, tolerances, libraries, the kernel path, or
-move to another GPU, the stamp will not match and production stays closed
-until you re-run GPU_test.
+## Compile and validate physical pulses
 
-A PASS is necessary for production. It does **not** prove bitwise identity
-with the CPU campaign, and it is not a speedup claim. AST/static checks
-cannot prove CUDA correctness. This tree does not ship a PASS stamp.
+Use [working_gate_overrides()](nov17_circuit/models/system.py) for the Nov23 gate model. It uses Xu’s local dispersive shifts of **1.599 and 2.670 MHz**, bus shifts of **0.524 and 1.494 MHz**, and storage self-Kerr and cross-Kerr. The working noise settings are **600 µs** cavity $T_1$ for both cavities and **50/30 µs** transmon $T_1/T_2$ for $Q_1,Q_2,Q_3$. Keep the two local waveforms separate. The [hardware specification](nov17_circuit/config/xu2020_hardware.json) also records Xu’s measured lifetimes.
 
-### Production (only after GPU_TEST_PASS on this machine)
+For a new pulse bank, compile the vacuum preparation and coherent Hadamards with the local cavity and transmon I/Q drives. Use the exported phases for the shared-bus cost SNAP and the two local shell SNAPs. For the bus-only pulse, subtract the static storage phase accumulated during the gate from the target sent to the bus optimizer. Use the full two-cavity Hamiltonian to validate the combined waveforms, including cross-Kerr during simultaneous local control. Benchmark coherent accuracy and leakage before adding decoherence and the calibrated detector response. The [methods PDF](nov17_circuit/docs/nov17_methods.pdf) gives the sign and frame conventions.
 
-```bash
-# Plan official round 1. No CUDA, no writes.
-python3 scripts/run_production.py --dry-run --round 1
+The [active waveform runner](nov17_circuit/scripts/reoptimize_working.py) compiles and replays one-layer Nov23 targets using the working hardware spec. The verified Nov23 pilot uses **1.91 + 10 + 7.64 + 2 µs** through the last shell SNAP, before readout. The older Nov3 pulse runs serve as historical benchmarks.
 
-# Only after GPU_test PASS on this machine, start work deliberately:
-python3 scripts/run_production.py --run --round 1 --device-id 0
-```
+## Workspace map
 
-There is no auto-start, no implicit `--run`, and no background scheduler.
-Results go to `runs/`, `data/`, and `logs/` with atomic JSON/NPZ replace
-and provenance-checked resume. Official rounds stay 10-per-N until you
-later add the next 10, up to the cap of 200. Entropy eigensolves stay on
-the CPU oracle (process pool with `--entropy-workers`, default 1; workers
-never use CUDA). Ansatz energy and gradients use the GPU.
+| Folder | What belongs there |
+| --- | --- |
+| [`nov23/`](nov23/README.md) | **Active ansatz work.** Ideal circuit, training and scoring, and hardware target export. |
+| [`nov17_circuit/`](nov17_circuit/README.md) | **Active hardware work.** Xu specification, Hamiltonian, pulse-control and readout tools, and historical Nov17 replays. |
+| `runs/nov23_hardware/` | Local outputs for the combined Nov23–Xu workflow. |
+| `campaigns/`, `summaries/` | Numerical studies and published summaries. NOV23 reuses the reference and coupling code in `campaigns/nov3_transfer/`. The [standalone entropy scan](campaigns/entropy_parallel/README.md) is also here. |
+| `docs/`, `archive/` | Supporting guides and historical records. The archive contains the [Nov3 derivation](archive/nov3_ansatz/README.md), [GPU reviews](archive/gpu_reviews/), and [publication snapshot](archive/nov3_gpu_publish_snapshot.json). |
+| `src/`, `cpu_oracle/`, `scripts/`, `tests/` | Shared backend, CPU reference, tools, and tests. |
+| `GPU_test/`, `protocol/`, `stamps/` | Validation and provenance for the [original GPU production campaign](docs/LEGACY_NOV3_GPU_CAMPAIGN.md). That campaign hashes this README, so a prior PASS stamp must be revalidated before production. |
+| `runs/`, `logs/`, `data/`, `local_checkouts/` | Local run artifacts, archived datasets, validation backups, and separate CPU Git checkouts. |
 
-Do not run production on a machine that is already using its cores for a
-live CPU campaign. This package is meant to be used after you transfer the
-folder to a GPU host.
-
-To refuse writes into a CPU campaign tree that is not a sibling named
-`qumode_qsk`, set `QUMODE_QSK_CPU_CAMPAIGN` to that tree's path.
-
-## What is frozen (unchanged physics)
-
-- Hamiltonian \(H=\sum_{i<j}J_{ij}Z_iZ_j - B\sum_i X_i\) with \(J_{ij}\sim\mathcal N(0,1/N)\) for \(i<j\), then symmetrized (variance **1/N**, not 1/(2N)).
-- Per-instance finite-N ground-state von Neumann entropy peak on \(A=\) the lowest \(\lfloor N/2\rfloor\) logical spins (natural log).
-- Initial state \(|+\rangle^{\otimes N}\). Exact statevector energy, no shots.
-- Nov3: \(3+3L\) parameters. Shared \((\gamma_0,\alpha_1,\alpha_2)\) generate a diagonal from \((J,J^2,M)\) (frozen jrms normalization); each layer is that shared phase, Walsh (Hadamard), a 3-parameter shell phase, and a final Walsh. Shared parameters are **summed** over layers in the reverse-mode gradient.
-- QAOA: \(p=L\), \(2L\) parameters, cost phase then RX(\(\beta\)) per layer. RX uses the frozen CPU convention \(c=\cos\beta\), \(s=-i\sin\beta\) (textbook RX(\(2\beta\))).
-- SPSA: two cold starts (narrow 0.16, broad 0.6), inclusive budget \(Q=1024L\), R9 query ledger, host `numpy.random.default_rng`, energy selection, no warm start, no layer transfer.
-- BFGS: 16 cold starts (8 broad even index, 8 narrow odd), SciPy `minimize(..., method="BFGS", jac=True)` on the **host**, `maxiter=2000`, `gtol=1e-10`, infinite-norm, energy selection.
-- Official work plan: N = 6,9,12,15,18,21, depths L=1..6, cap 200 instances, official summaries in balanced **10-per-N rounds**.
-
-The audited CPU source (Numba kernels + reverse-mode gradients) is snapshotted
-in `cpu_oracle/` for user-side comparisons.
-
-## Backend
-
-CuPy, states as **`[batch, 2**N]` complex128**, float64 everywhere else.
-No autocast, no implicit float32, no dense \(2^N\times 2^N\) operators.
-Default Walsh / RX are in-place RawKernels (`--fmad=false`), compiled
-eagerly after `acquire()`, with a Python ping-pong fallback. Batched QAOA
-β is made C-contiguous before the RawKernel (strided `xd[:, column]`
-views are copied). Walsh uses division by \(\sqrt{2}\), matching the
-Numba loops; this is **not** a bitwise-identity claim (other ULP sources
-remain).
-
-The default **entropy-peak eigensolver is still the CPU SciPy path** in the
-oracle. A GPU eigensolver is **not** claimed. Given a statevector, the
-Schmidt SVD for \(S(\psi)\) *may* run on the device.
-
-## Benchmarks (optional, no speedup claim)
-
-```bash
-python3 scripts/benchmark.py --N 15 --L 3 --method nov3 --batch 1 --device-id 0
-```
-
-Fail-closed without a matching `GPU_TEST_PASS` unless `--allow-unstamped`.
-Times are CUDA-event **end-to-end** averages per eval. This repository does
-**not** advertise a measured speedup.
-
-## Layout
-
-```
-qumode_qsk_gpu/
-  src/qumode_qsk_gpu/     GPU library (lazy CUDA, no import-time allocation)
-  cpu_oracle/             frozen independent copy of the audited CPU physics
-  protocol/               PROTOCOL_FROZEN.json, SEED_MAP.json, PROVENANCE_ADDENDUM.json
-                          (the frozen protocol file is never edited)
-  GPU_test/               fixtures, tolerances, tests
-  scripts/                run_gpu_test, benchmark, run_production, static_check
-  docs/LIMITATIONS.md     known correctness and performance caveats
-  reviews/                ROUND 1 and ROUND 2 reports (verbatim) and fix logs
-  stamps/                 GPU_TEST_PASS (created on the GPU host; not shipped)
-  runs/, data/, logs/     GPU production outputs only
-```
-
-## Safety
-
-- Importing `qumode_qsk_gpu` does not initialize CUDA, allocate device memory, or change the current device. Call `runtime.acquire()` explicitly.
-- Writers refuse paths under a sibling `qumode_qsk` tree or `$QUMODE_QSK_CPU_CAMPAIGN`.
-- Production is fail-closed until GPU_test PASSes for this source, fixture files, tolerances, kernel path, device, dtype, and library versions.
-
----
-
-## Published snapshot (2026-11-11 12:09:53 +08 Asia/Shanghai, UTC+8)
-
-This GitHub repository is a portable copy of the local `qumode_qsk_gpu` tree,
-including `GPU_test` fixtures for **N=6 and N=15**, protocol files, source,
-and both review reports plus fix logs (`reviews/ROUND1.md`, `ROUND2.md`,
-`ROUND1_FIXLOG.md`, `ROUND2_FIXLOG.md`).
-
-**CUDA has not been validated in the authoring environment.** Both review
-rounds (Opus 5.5 medium) returned **CHANGES NEEDED**. Code was edited after
-review 2; there was no third review. No `GPU_TEST_PASS` stamp is shipped.
-A clean static check is not a substitute for `scripts/run_gpu_test.py` on a
-real GPU.
-
-See `PUBLISH_SNAPSHOT.json` for the snapshot inventory. Empty `logs/`,
-`runs/`, `stamps/`, and `summaries/` directories are placeholders only.
-
-Follow the quick start above: install the pinned stack, run GPU_test first,
-and start production only after a PASS on that machine.
-
-## Local approved GPU task queue
-
-See [Local GPU runner](docs/LOCAL_GPU_RUNNER.md) for owner approval, start/stop
-commands, isolated artifacts, and the offline one-task safety test. The runner
-supports validation, production planning, and gate verification only.
+Package paths and benchmark data paths are also used by imports and checkpoint resumes. Follow the linked run guide for the workflow you want.

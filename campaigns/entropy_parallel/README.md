@@ -5,9 +5,9 @@ Supports N=6,9,12,15,18,21,24, identical 61 fields and natural-log von Neumann e
 Run from repository root:
 
 ```
-.venv/bin/python entropy_parallel/scan.py --N 24 --seed 831124000 --workers 2 --threads 8 --reference PATH_TO_OLD_SCAN_JSON --output NEW_OUTPUT_DIRECTORY
+.venv/bin/python campaigns/entropy_parallel/scan.py --N 24 --seed 831124000 --workers 2 --threads 8 --reference PATH_TO_OLD_SCAN_JSON --output NEW_OUTPUT_DIRECTORY
 ```
 
 Outputs: per-worker progress, per-chunk peak state NPZ, final scan.json with full curve and reference comparison. The output directory must be new. The globally selected state is the chunk peak whose entropy matches scan.json peak. This is a standalone validation backend, not yet integrated into GPU production receipts or the CPU cohort launcher. Partial validation scans do not yet resume.
 
-N6 reference validation passed (B*=0.41; entropy error <5e-16). Full N24 validation is running in runs/entropy_parallel_validate_N24 against completed seed831124000 (old B*=0.86). Runtime improvement is unmeasured until it finishes. Old CPU campaign was stopped at user request; completed references retained. GPU comparison rounds continue unchanged.
+The original N6 reference validation passed with B*=0.41 and entropy error below 5e-16. The historical N24 validation and cohort output paths are `runs/entropy_parallel_validate_N24/` and `runs/cpu_entropy_parallel_N24/`. For new Nov23 circuit and hardware work, follow the [root workflow](../../README.md).
