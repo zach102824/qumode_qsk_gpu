@@ -52,9 +52,9 @@ The [active waveform runner](nov17_circuit/scripts/reoptimize_working.py) compil
 | [`nov17_circuit/`](nov17_circuit/README.md) | **Active hardware work.** Xu specification, Hamiltonian, pulse-control and readout tools, and historical Nov17 replays. |
 | `runs/nov23_hardware/` | Local outputs for the combined Nov23–Xu workflow. |
 | `campaigns/`, `summaries/` | Numerical studies and published summaries. NOV23 reuses the reference and coupling code in `campaigns/nov3_transfer/`. The [standalone entropy scan](campaigns/entropy_parallel/README.md) is also here. |
-| `docs/`, `archive/` | Supporting guides and historical records. The archive contains the [Nov3 derivation](archive/nov3_ansatz/README.md), [GPU reviews](archive/gpu_reviews/), and [publication snapshot](archive/nov3_gpu_publish_snapshot.json). |
+| `docs/`, `archive/` | Supporting guides and historical records. The archive contains [historical production results](archive/production_snapshots/README.md), the [Nov3 derivation](archive/nov3_ansatz/README.md), [GPU reviews](archive/gpu_reviews/), and [publication snapshot](archive/nov3_gpu_publish_snapshot.json). |
 | `src/`, `cpu_oracle/`, `scripts/`, `tests/` | Shared backend, CPU reference, tools, and tests. |
 | `GPU_test/`, `protocol/`, `stamps/` | Validation and provenance for the [original GPU production campaign](docs/LEGACY_NOV3_GPU_CAMPAIGN.md). That campaign hashes this README, so a prior PASS stamp must be revalidated before production. |
-| `runs/`, `logs/`, `data/`, `local_checkouts/` | Local run artifacts, archived datasets, validation backups, and separate CPU Git checkouts. |
+| `runs/`, `logs/`, `data/` | Local run artifacts, archived datasets, validation backups, and separate CPU checkouts under `runs/local_archive/cpu_checkouts/`. |
 
 Package paths and benchmark data paths are also used by imports and checkpoint resumes. Follow the linked run guide for the workflow you want.
